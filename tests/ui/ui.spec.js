@@ -151,7 +151,8 @@ test('pass-the-phone game includes seer, werewolf, witch, day, vote, and victory
   await capture(page, 'village-vote');
 
   for (let turn = 0; turn < names.length; turn++) {
-    if (await page.locator('#view-game-over').isVisible()) break;
+    // The last ballot stays up until the server opens the next one.
+    await expect(page.locator('#vote-progress')).toHaveText(`Votes: ${turn} of ${names.length}`);
     const voter = (await page.locator('#vote-voter-name').textContent())?.trim();
     const target = voter === werewolf ? names.find(name => name !== werewolf) : werewolf;
     await (await playerCard(page.locator('#vote-grid'), target)).click();
