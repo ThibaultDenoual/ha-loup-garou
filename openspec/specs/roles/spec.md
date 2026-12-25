@@ -56,6 +56,12 @@ The Werewolf SHALL be wolf-team with a night action that marks one alive target 
 - **WHEN** a wolf designates a dead player
 - **THEN** no pending kill SHALL be added
 
+The werewolves' turn SHALL take place every night while a wolf-type player is alive, even when that player is the Alpha Wolf alone.
+
+#### Scenario: Alpha Wolf left alone
+- **WHEN** night falls and the Alpha Wolf is the only wolf alive
+- **THEN** the werewolves' turn SHALL still wake and choose a victim
+
 ### Requirement: Alpha Wolf
 
 The Alpha Wolf SHALL act with the wolves, and once per game SHALL convert one living non-wolf player into a `werewolf`, marking `alpha_conversion_used` to prevent further conversions; it SHALL not convert existing wolves and SHALL win with the wolves.

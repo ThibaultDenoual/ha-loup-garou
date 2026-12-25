@@ -284,7 +284,7 @@ class GameEngine:
 
         ctx = self._make_ctx()
         for role in self._night_roles():
-            if not ctx.alive_players_by_role(role.id):
+            if not role.night_players(ctx):
                 continue
             if not role.should_wake(ctx):
                 continue
@@ -369,7 +369,9 @@ class GameEngine:
         )
 
     def _night_roles(self) -> list[BaseRole]:
-        return [r for r in self._active_roles() if r.has_night_action]
+        # Not only the roles dealt: a lone Alpha Wolf takes the werewolves' turn.
+        roles = [r for r in self._roles.values() if r.has_night_action]
+        return sorted(roles, key=lambda r: r.night_priority)
 
     def _find_scapegoat(self) -> str | None:
         for p in self._state.players.values():
