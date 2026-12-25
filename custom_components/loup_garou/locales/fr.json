@@ -78,6 +78,7 @@
   "role.alpha_wolf.description": "Une fois par partie, vous pouvez convertir un villageois en loup-garou.",
   "role.alpha_wolf.team": "Loups",
   "role.alpha_wolf.wake": "Loup Alpha… ouvre les yeux. Cette nuit, ta morsure peut faire d'un villageois l'un des tiens.",
+  "role.alpha_wolf.tap": "Si tu as mordu quelqu'un cette nuit… va lui toucher doucement l'épaule. Toi qui sens cette main… tu es désormais un loup-garou.",
   "role.alpha_wolf.sleep": "Loup Alpha… rendors-toi.",
   "role.alpha_wolf.action_prompt": "Désignez un villageois à convertir (ou passez).",
 

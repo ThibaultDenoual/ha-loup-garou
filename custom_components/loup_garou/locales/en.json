@@ -78,6 +78,7 @@
   "role.alpha_wolf.description": "Once per game, you can convert a villager into a werewolf.",
   "role.alpha_wolf.team": "Wolves",
   "role.alpha_wolf.wake": "Alpha Wolf… open your eyes. Tonight, your bite can turn a villager into one of your own.",
+  "role.alpha_wolf.tap": "If you bit someone tonight… go and gently tap their shoulder. You who feel that hand… you are now a werewolf.",
   "role.alpha_wolf.sleep": "Alpha Wolf… go back to sleep.",
   "role.alpha_wolf.action_prompt": "Designate a villager to convert (or skip).",
 

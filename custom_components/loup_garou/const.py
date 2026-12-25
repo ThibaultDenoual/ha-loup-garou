@@ -74,6 +74,10 @@ TTS_PHASE_DELAYS: dict[str, float] = {
     "intro":               9.0,
 }
 
+# Silence after the narrator asks the Alpha Wolf to tap whoever it bit: long
+# enough to walk round the table and sit down again.
+ALPHA_TAP_PAUSE = 8.0
+
 # Length in seconds of each recorded clip, rounded up to 0.1 s.
 # tests/unit/test_static_audio.py checks it against the files in www/audio/.
 STATIC_AUDIO_SECONDS: dict[str, dict[str, float]] = {
@@ -88,6 +92,7 @@ STATIC_AUDIO_SECONDS: dict[str, dict[str, float]] = {
         "intro":                  11.8,
         "night_start":            9.1,
         "role_alpha_wolf_sleep":  2.5,
+        "role_alpha_wolf_tap":    8.0,
         "role_alpha_wolf_wake":   7.0,
         "role_cupid_sleep":       2.0,
         "role_cupid_wake":        7.2,
@@ -112,6 +117,7 @@ STATIC_AUDIO_SECONDS: dict[str, dict[str, float]] = {
         "intro":                  12.0,
         "night_start":            9.4,
         "role_alpha_wolf_sleep":  2.7,
+        "role_alpha_wolf_tap":    9.0,
         "role_alpha_wolf_wake":   6.9,
         "role_cupid_sleep":       2.4,
         "role_cupid_wake":        7.3,
@@ -256,6 +262,7 @@ STATIC_AUDIO_MAP: dict[str, str] = {
     "role.cupid.wake":             "role_cupid_wake",
     "role.cupid.sleep":            "role_cupid_sleep",
     "role.alpha_wolf.wake":        "role_alpha_wolf_wake",
+    "role.alpha_wolf.tap":         "role_alpha_wolf_tap",
     "role.alpha_wolf.sleep":       "role_alpha_wolf_sleep",
     "role.hunter.wake":            "role_hunter_wake",
 }
