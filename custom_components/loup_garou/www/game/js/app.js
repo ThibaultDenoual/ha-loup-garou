@@ -3,7 +3,6 @@ import { $ } from './dom.js';
 import { connect, send } from './ws.js';
 import * as tts from './tts.js';
 import * as ui from './ui.js';
-import { sprite } from './sprites.js';
 import * as setup from './views/setup.js';
 import * as reveal from './views/reveal.js';
 import * as night from './views/night.js';
@@ -107,7 +106,6 @@ function closeAbandon() {
 }
 
 function initAbandon() {
-  $('abandon-icon').replaceChildren(sprite('door', 2));
   $('btn-abandon').addEventListener('click', openAbandon);
   $('btn-abandon-keep').addEventListener('click', closeAbandon);
   $('btn-abandon-confirm').addEventListener('click', () => {
@@ -133,8 +131,7 @@ async function init() {
   // Last known language first; the server's configured one follows via get_config.
   await setLanguage(storedLanguage() || document.documentElement.lang);
 
-  ui.mountScenery();
-  ui.buildTrack();
+  ui.watchKeyboard();
   ui.setPhase('setup');
   ui.setTime('night');
 

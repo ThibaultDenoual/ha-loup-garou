@@ -3,20 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161b3a">
 <title data-i18n="launcher.title"></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jacquard+24&family=Pixelify+Sans:wght@500&display=swap">
-<link rel="stylesheet" href="css/pixel.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IM+Fell+Double+Pica&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&text=0123456789&display=swap">
+<link rel="stylesheet" href="css/woodcut.css">
 </head>
 <body class="launcher">
 
-<header class="topbar">
-  <span id="time-icon"></span>
-  <div>
-    <div class="phase-label" data-i18n="launcher.title"></div>
-    <div class="subtitle dim small" data-i18n="launcher.subtitle"></div>
-  </div>
+<header class="masthead">
+  <h1 data-i18n="launcher.title"></h1>
+  <p class="subtitle lede dim" data-i18n="launcher.subtitle"></p>
   <div id="ha-connection" class="conn" role="status"><span class="conn-text"></span></div>
 </header>
 
@@ -31,24 +30,21 @@
 
   <!-- Play ─────────────────────────────────────────────────────────────── -->
   <section id="tab-play" class="stack" role="tabpanel" aria-labelledby="tab-btn-play">
-    <div class="panel stack">
-      <span id="play-art"></span>
+    <div class="poster"><img class="print" src="img/beast.webp" alt="" draggable="false" width="942" height="667"></div>
+    <div class="stack">
       <p class="lede" data-i18n="launcher.play.intro"></p>
       <a href="/loup_garou/game/index.html" class="btn btn-primary btn-wide" data-i18n="launcher.play.open"></a>
-    </div>
-    <div class="panel stack">
-      <h2 data-i18n="launcher.summary.title"></h2>
-      <ul id="config-summary" class="summary"></ul>
+      <ul id="config-summary" class="summary small" data-i18n-aria-label="launcher.summary.title"></ul>
     </div>
   </section>
 
   <!-- Rules ────────────────────────────────────────────────────────────── -->
   <section id="tab-rules" class="stack rules" role="tabpanel" aria-labelledby="tab-btn-rules" hidden>
-    <div class="panel stack">
+    <div class="stack">
       <h2 data-i18n="launcher.rules.story_title"></h2>
       <p data-i18n="launcher.rules.story"></p>
     </div>
-    <div class="panel stack">
+    <div class="stack">
       <h2 data-i18n="launcher.rules.round_title"></h2>
       <ol>
         <li data-i18n="launcher.rules.step1"></li>
@@ -57,17 +53,22 @@
         <li data-i18n="launcher.rules.step4"></li>
       </ol>
     </div>
-    <div class="panel stack">
+    <div class="stack">
       <h2 data-i18n="launcher.rules.win_title"></h2>
       <ul class="wins">
-        <li data-team="village" data-i18n="launcher.rules.win_village"></li>
-        <li data-team="wolves" data-i18n="launcher.rules.win_wolves"></li>
-        <li data-team="lovers" data-i18n="launcher.rules.win_lovers"></li>
+        <li data-i18n="launcher.rules.win_village"></li>
+        <li data-i18n="launcher.rules.win_wolves"></li>
+        <li data-i18n="launcher.rules.win_lovers"></li>
       </ul>
     </div>
-    <div class="panel">
+    <div class="stack">
       <h2 data-i18n="launcher.rules.roles_title"></h2>
       <div id="role-ref"></div>
+    </div>
+    <div class="stack">
+      <h2 data-i18n="launcher.rules.prints_title"></h2>
+      <p data-i18n="launcher.rules.prints"></p>
+      <ul id="print-credits" class="credits"></ul>
     </div>
   </section>
 
@@ -76,7 +77,7 @@
     <p class="hint" data-i18n="launcher.config.autosave_hint"></p>
     <p id="save-feedback" class="feedback" role="status"></p>
 
-    <div class="panel stack">
+    <div class="stack">
       <h2 data-i18n="launcher.config.voice_title"></h2>
       <div class="field-group">
         <div class="label-row"><label class="label" for="cfg-audio-source" data-i18n="launcher.config.audio_source"></label><span class="save-state" role="status"></span></div>
@@ -99,7 +100,7 @@
         </div>
         <div class="field-group" id="cfg-tts-engine-group">
           <div class="label-row"><label class="label" for="cfg-tts-engine" data-i18n="launcher.config.tts_engine"></label><span class="save-state" role="status"></span></div>
-          <input id="cfg-tts-engine" class="field" type="text" autocomplete="off" data-i18n-placeholder="launcher.config.tts_engine_placeholder">
+          <input id="cfg-tts-engine" name="tts-engine" class="field" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="launcher.config.tts_engine_placeholder">
         </div>
       </div>
       <div class="row">
@@ -108,7 +109,7 @@
       </div>
     </div>
 
-    <div class="panel stack">
+    <div class="stack">
       <h2 data-i18n="launcher.config.room_title"></h2>
       <div class="field-group">
         <div class="label-row"><span class="label" id="cfg-lights-label" data-i18n="ui.config.lights_label"></span><span class="save-state" role="status"></span></div>
@@ -118,8 +119,8 @@
             <span id="cfg-lights-chips" class="lights-chips"></span>
             <span id="cfg-lights-placeholder" class="dim" data-i18n="ui.config.lights_placeholder"></span>
           </div>
-          <div class="panel lights-panel" id="cfg-lights-panel" hidden>
-            <input id="cfg-lights-search" class="field" type="search" autocomplete="off"
+          <div class="lights-panel" id="cfg-lights-panel" hidden>
+            <input id="cfg-lights-search" name="lights-search" class="field" type="search" autocomplete="off"
                    data-i18n-placeholder="ui.config.lights_search" data-i18n-aria-label="ui.config.lights_search">
             <div class="lights-toolbar">
               <button type="button" class="btn btn-small" id="cfg-lights-all" data-i18n="ui.config.lights_select_all"></button>
@@ -140,7 +141,7 @@
       </div>
     </div>
 
-    <div class="panel stack">
+    <div class="stack">
       <h2 data-i18n="demo.title"></h2>
       <p class="hint" data-i18n="demo.hint"></p>
       <div class="field-group">
@@ -158,8 +159,6 @@
   <p id="version-footer" class="version"></p>
 </div>
 </main>
-
-<div class="dock"><div class="dock-actions"></div></div>
 
 <script type="module" src="js/launcher.js"></script>
 </body>

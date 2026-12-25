@@ -63,6 +63,12 @@ def role_ids() -> list[str]:
     return re.findall(r"'(\w+)'", block)
 
 
+def print_ids() -> list[str]:
+    source = (WWW / "js" / "prints.js").read_text()
+    block = re.search(r"SOURCES = \{(.*?)\n\};", source, re.S).group(1)
+    return re.findall(r"^  (\w+):", block, re.M)
+
+
 def dynamic_keys() -> set[str]:
     """Keys the UI builds from templates (`ui.phase.${phase}` and friends)."""
     keys = {f"ui.phase.{p}" for p in ("setup", "role_reveal", "night", "day", "vote", "game_over")}
@@ -74,6 +80,7 @@ def dynamic_keys() -> set[str]:
     keys |= {f"launcher.lang.{lang}" for lang in LANGUAGES}
     for role in role_ids():
         keys |= {f"role.{role}.{field}" for field in ("name", "description", "team")}
+    keys |= {f"credit.{name}" for name in print_ids()}
     for role in ("werewolf", "seer", "witch", "cupid", "alpha_wolf"):
         keys.add(f"role.{role}.action_prompt")
     return keys
@@ -86,6 +93,13 @@ def ui_keys() -> set[str]:
     for path in JS_FILES:
         keys |= set(KEY_RE.findall(path.read_text()))
     return keys - PREFIXES
+
+
+def test_every_picture_is_credited():
+    """Each picture names its source; some libraries lend theirs on that condition."""
+    pictures = sorted(p.stem for p in (WWW / "img").iterdir())
+    assert sorted(print_ids()) == pictures
+    assert set(role_ids()) <= set(pictures)
 
 
 @pytest.mark.parametrize("path", HTML_FILES, ids=lambda p: p.name)

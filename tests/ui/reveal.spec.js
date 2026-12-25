@@ -37,6 +37,7 @@ for (const [width, height] of [[360, 640], [390, 844]]) {
     await page.locator('#reveal-card').click();
     await expect(page.locator('#btn-reveal-seen')).toBeVisible();
     await page.waitForTimeout(700);  // the flip
+    await expect(page.locator('#reveal-credit')).toContainText('Pellerin, Épinal, about 1902');
     expect(await fits(page)).toEqual({ page: true, card: true });
 
     await send(baseURL, ['abandon_game', {}]);

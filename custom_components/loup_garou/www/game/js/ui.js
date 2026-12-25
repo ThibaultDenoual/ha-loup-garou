@@ -1,38 +1,10 @@
-import { has, translate, translateAttr } from './i18n.js';
+import { has, translate } from './i18n.js';
 import { h, $ } from './dom.js';
-import { avatar, paintSky, sprite, skyline } from './sprites.js';
+import { card } from './prints.js';
 import { teamOf } from './roles.js';
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// ── Scenery ──────────────────────────────────────────────────────────────────
-
-let _sky = null;
-
-function repaintSky() {
-  if (!_sky || !document.body.dataset.time) return;
-  const css = getComputedStyle(document.body);
-  paintSky(_sky, {
-    colors: ['--sky-1', '--sky-2', '--sky-3'].map(name => css.getPropertyValue(name).trim()),
-    time: document.body.dataset.time,
-  });
-}
 
 // Text fields that open the on-screen keyboard.
 const TYPING = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea';
-
-export function mountScenery() {
-  _sky = h('canvas', { class: 'sky', 'aria-hidden': 'true' });
-  document.body.prepend(_sky);
-  document.querySelectorAll('.dock').forEach(dock => dock.prepend(skyline()));
-  let resizing;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizing);
-    resizing = setTimeout(repaintSky, 150);
-  });
-
-  watchKeyboard();
-}
 
 // The bottom bar is pinned to the screen: while the on-screen keyboard is
 // open it would ride up over the field being typed in, so it steps aside.
@@ -41,7 +13,7 @@ export function mountScenery() {
 // bar back, and desktops never hide it.
 const KEYBOARD_MIN_PX = 150;
 
-function watchKeyboard() {
+export function watchKeyboard() {
   let fullHeight = 0;
   let width = 0;
   const visibleHeight = () => window.visualViewport?.height ?? window.innerHeight;
@@ -62,43 +34,17 @@ function watchKeyboard() {
   window.visualViewport?.addEventListener('resize', sync);
 }
 
-// night | day | dusk. The first call sets the palette silently; later
-// changes play the sky wipe.
+// night | day | dusk: the page's ground colour, and the browser's around it.
 export function setTime(time) {
-  const body = document.body;
-  if (body.dataset.time === time) return;
-  const first = !body.dataset.time;
-  body.dataset.time = time;
-  repaintSky();
-  const icon = $('time-icon');
-  if (icon) icon.replaceChildren(sprite(time === 'day' ? 'sun' : 'moon', 2));
-  if (first || reducedMotion()) return;
-  const wipe = h('div', { class: 'time-wipe', 'aria-hidden': 'true' },
-    Array.from({ length: 8 }, (_, i) => {
-      const band = h('i');
-      band.style.animationDelay = `${i * 40}ms`;
-      return band;
-    }));
-  document.body.append(wipe);
-  setTimeout(() => wipe.remove(), 1000);
+  document.body.dataset.time = time;
+  const ground = getComputedStyle(document.body).getPropertyValue('--ground').trim();
+  document.querySelector('meta[name="theme-color"]').content = ground;
 }
 
 // ── Status bar ───────────────────────────────────────────────────────────────
 
-const PHASES = ['setup', 'role_reveal', 'night', 'day', 'vote', 'game_over'];
-
 export function setPhase(phase) {
   translate($('st-phase'), `ui.phase.${phase}`);
-  const current = PHASES.indexOf(phase);
-  $('phase-track').querySelectorAll('i').forEach((step, i) => {
-    step.dataset.state = i < current ? 'done' : i === current ? 'current' : 'todo';
-  });
-}
-
-export function buildTrack() {
-  const track = $('phase-track');
-  translateAttr(track, 'aria-label', 'ui.phase.track');
-  track.replaceChildren(...PHASES.map(() => h('i')));
 }
 
 // status: connecting | connected | reconnecting | open_from_ha
@@ -129,28 +75,30 @@ export function toastError(msg) {
 // ── Players ──────────────────────────────────────────────────────────────────
 
 // showRole: true, or a predicate per player, to print the role under the name.
-export function playerCard(player, { selectable = false, showRole = false } = {}) {
+// face: the player's role card, face up, above the name.
+export function playerCard(player, { selectable = false, showRole = false, face = false } = {}) {
   const reveal = typeof showRole === 'function' ? showRole(player) : showRole;
-  const roleLine = reveal
-    ? h('span', { class: `player-role team-${teamOf(player.role_id)}`, i18n: `role.${player.role_id}.name` })
-    : null;
-  const card = h(selectable ? 'button' : 'div', {
+  return h(selectable ? 'button' : 'div', {
     class: 'player-card' + (player.alive ? '' : ' dead'),
     type: selectable ? 'button' : null,
     'aria-pressed': selectable ? 'false' : null,
     data: { playerId: player.id },
   },
-    h('span', { class: 'avatar' }, player.alive ? avatar(player.name, 3) : sprite('skull', 3)),
-    h('span', { class: 'who' },
-      h('span', { class: 'player-name', text: player.sheriff ? `⭐ ${player.name}` : player.name }),
-      roleLine,
-      player.alive ? null : h('span', { class: 'sr-only', i18n: 'ui.player.dead' })),
+    face ? card(player.role_id) : null,
+    h('span', { class: 'player-name', text: player.name }),
+    player.sheriff ? h('span', { class: 'sheriff-mark', i18n: 'role.sheriff.name' }) : null,
+    reveal ? h('span', { class: `player-role team-${teamOf(player.role_id)}`, i18n: `role.${player.role_id}.name` }) : null,
+    player.alive ? null : h('span', { class: 'sr-only', i18n: 'ui.player.dead' }),
   );
-  return card;
 }
 
 export function playerGrid(players, opts) {
   return h('div', { class: 'player-grid' }, players.map(p => playerCard(p, opts)));
+}
+
+// Everyone's card, face up, once the game is over.
+export function cast(players) {
+  return h('div', { class: 'cast' }, players.map(p => playerCard(p, { showRole: true, face: true })));
 }
 
 // Selectable grid. max = 1 behaves like a radio group that can be cleared;

@@ -3,8 +3,8 @@ import { h, $ } from './dom.js';
 import { connect, send } from './ws.js';
 import * as tts from './tts.js';
 import { ROLE_ORDER } from './roles.js';
-import { sprite } from './sprites.js';
-import { mountScenery, setConnection, setTime } from './ui.js';
+import { SOURCES, card } from './prints.js';
+import { setConnection, setTime, watchKeyboard } from './ui.js';
 
 let _cfg = {};
 let _speakers = [];
@@ -45,9 +45,16 @@ function initTabs() {
 function renderRoleReference() {
   $('role-ref').replaceChildren(...ROLE_ORDER.map(id =>
     h('div', { class: 'role-row' },
-      sprite(id, 2),
+      card(id),
       h('span', { class: 'role-name', i18n: `role.${id}.name` }),
       h('span', { class: 'role-desc', i18n: `role.${id}.description` }))));
+}
+
+function renderCredits() {
+  $('print-credits').replaceChildren(...Object.entries(SOURCES).map(([name, href]) =>
+    h('li', {},
+      card(name),
+      h('a', { href, target: '_blank', rel: 'noopener', i18n: `credit.${name}` }))));
 }
 
 // ── Config form ──────────────────────────────────────────────────────────────
@@ -154,9 +161,10 @@ function renderLights() {
       h('span', { title: id, text: lightLabel(e) }),
       h('button', {
         type: 'button',
+        class: 'cross',
         i18nLabel: ['ui.config.lights_remove', { name: lightLabel(e) }],
         on: { click: ev => { ev.stopPropagation(); _picked.delete(id); pickedChanged(); } },
-      }, sprite('cross', 2)));
+      }));
   }));
   $('cfg-lights-placeholder').hidden = _picked.size > 0;
   translate($('cfg-lights-count'), 'ui.config.lights_selected', { n: _picked.size });
@@ -257,7 +265,7 @@ function showSaveState(el, state) {
     return;
   }
   el.dataset.tone = state;
-  el.replaceChildren(...(state === 'ok' ? [sprite('tick', 2)] : []), h('span', { i18n: SAVE_TEXT[state] }));
+  el.replaceChildren(h('span', { i18n: SAVE_TEXT[state] }));
   if (state === 'ok') el._clear = setTimeout(() => showSaveState(el, null), 2500);
 }
 
@@ -341,12 +349,12 @@ function initActions() {
 
 async function init() {
   await setLanguage(storedLanguage() || document.documentElement.lang);
-  mountScenery();
+  watchKeyboard();
   setTime('night');
-  $('play-art').replaceChildren(sprite('werewolf', 5));
 
   initTabs();
   renderRoleReference();
+  renderCredits();
   initLightsPicker();
   initActions();
   applyAudioVisibility();
