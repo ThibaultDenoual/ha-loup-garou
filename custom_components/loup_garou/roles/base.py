@@ -140,6 +140,10 @@ class BaseRole:
     async def check_win(self, ctx: RoleContext) -> str | None:
         return None
 
+    def night_players(self, ctx: RoleContext) -> list[dict]:
+        """The living players who wake for this role's turn; none skips it."""
+        return ctx.alive_players_by_role(self.id)
+
     def should_wake(self, ctx: RoleContext) -> bool:
         """Return False to skip this role's wake entirely for this night."""
         return True

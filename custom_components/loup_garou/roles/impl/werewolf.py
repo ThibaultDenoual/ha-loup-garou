@@ -10,6 +10,10 @@ class Werewolf(BaseRole):
     has_night_action = True
     is_wolf = True
 
+    def night_players(self, ctx: RoleContext) -> list[dict]:
+        """The whole pack: an Alpha Wolf left alone still hunts."""
+        return [p for p in ctx.alive_players if p["role_id"] in ("werewolf", "alpha_wolf")]
+
     def night_prompt(self, ctx: RoleContext) -> dict:
         wolves = ("werewolf", "alpha_wolf")
         prey = [p["id"] for p in ctx.alive_players if p["role_id"] not in wolves]

@@ -33,6 +33,10 @@ On `night_role_wake` Atmosphere SHALL set the mapped per-role scene (cupid, seer
 - **WHEN** a wake event carries a seer `result`
 - **THEN** Atmosphere SHALL neither narrate nor re-light
 
+#### Scenario: Alpha Wolf taps the player it bit
+- **WHEN** the Alpha Wolf's turn ends, whether or not it bit someone
+- **THEN** Atmosphere SHALL speak `role.alpha_wolf.tap`, wait `ALPHA_TAP_PAUSE` seconds, and only then speak the sleep line
+
 ### Requirement: Day announcement
 
 On `day_started` after a night (`after: "night"`) Atmosphere SHALL apply the `day` scene, speak the no-death line when the eliminated list is empty, and otherwise announce each eliminated player by name, article, and role. On `day_started` after a vote (`after: "vote"`) it SHALL leave the lights as they are and say nothing, since the verdict has already been narrated.

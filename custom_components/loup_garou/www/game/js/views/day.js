@@ -1,7 +1,7 @@
 import { translate } from '../i18n.js';
-import { h, $ } from '../dom.js';
+import { $ } from '../dom.js';
 import { articleRef, roleNameRef } from '../roles.js';
-import { sprite } from '../sprites.js';
+import { card, print } from '../prints.js';
 import { playerGrid } from '../ui.js';
 
 let _answer;
@@ -41,10 +41,13 @@ function _announcementKey({ source, deaths, tie }) {
   return [tie ? 'phase.vote.tie' : 'phase.day.start_no_death'];
 }
 
+// The dead show their cards, with Death laid over them.
 function _renderAnnouncement(news) {
-  const text = h('p');
-  translate(text, ..._announcementKey(news));
-  $('day-announcement').replaceChildren(sprite(news.deaths.length ? 'skull' : 'sun', 3), text);
+  translate($('day-announcement'), ..._announcementKey(news));
+  $('day-print').className = news.deaths.length ? 'fan' : '';
+  $('day-print').replaceChildren(...(news.deaths.length
+    ? [...news.deaths.map(d => card(d.role)), card('death')]
+    : [print('sun')]));
 }
 
 function _updateGrid() {

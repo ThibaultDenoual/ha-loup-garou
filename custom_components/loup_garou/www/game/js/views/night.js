@@ -1,7 +1,7 @@
 import { translate } from '../i18n.js';
 import { h, $ } from '../dom.js';
 import { teamOf } from '../roles.js';
-import { avatar, sprite } from '../sprites.js';
+import { card, print } from '../prints.js';
 import { choiceGrid } from '../ui.js';
 
 let _answer;
@@ -16,11 +16,6 @@ let _witch = null;   // { victims, save, poison } while the witch is up
 export function init(answer, getState) {
   _answer = answer;
   _getState = getState;
-
-  $('sleep-moon').replaceChildren(sprite('full_moon', 4));
-  $('sleep-moon').firstChild.classList.add('bob');
-  $('witch-save-icon').replaceChildren(sprite('potion_heal', 2));
-  $('witch-poison-icon').replaceChildren(sprite('potion_poison', 2));
 
   $('btn-na-skip').addEventListener('click', () => _answer());
   $('btn-na-confirm').addEventListener('click', _onConfirm);
@@ -63,7 +58,8 @@ function _setSection(which) {
 
 // Resets the action panel for a role: heading, prompt, buttons.
 function _prepareAction(role, promptKey, { skip = true, confirmKey = 'ui.night.confirm' } = {}) {
-  $('na-sprite').replaceChildren(sprite(role, 3));
+  $('na-head').dataset.role = role;
+  $('na-print').replaceChildren(print(role));
   translate($('na-role-name'), `role.${role}.name`);
   translate($('na-prompt'), promptKey);
   $('na-victim').hidden = true;
@@ -139,10 +135,8 @@ function _showWitch(prompt) {
   box.hidden = false;
   if (info.victims.length) {
     box.replaceChildren(
-      sprite('skull', 3),
-      h('div', {},
-        h('div', { class: 'dim small', i18n: 'role.witch.victim_label' }),
-        h('div', { class: 'player-name', text: info.victims.map(p => p.name).join(', ') })));
+      h('span', { class: 'dim', i18n: 'role.witch.victim_label' }),
+      h('span', { class: 'player-name', text: info.victims.map(p => p.name).join(', ') }));
   } else {
     box.replaceChildren(h('p', { i18n: 'ui.night.witch_no_victim' }));
   }
@@ -191,8 +185,7 @@ function _togglePoison() {
 }
 
 function _showSeerResult({ name, role_id: roleId }) {
-  $('seer-sprite').replaceChildren(sprite('seer', 3));
-  $('seer-avatar').replaceChildren(avatar(name, 5));
+  $('seer-print').replaceChildren(card(roleId));
   $('seer-name').textContent = name;
   const roleEl = $('seer-role');
   translate(roleEl, `role.${roleId}.name`);

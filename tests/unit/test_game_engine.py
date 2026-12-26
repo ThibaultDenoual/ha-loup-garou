@@ -299,6 +299,35 @@ async def test_alpha_wolf_alone_keeps_the_game_going():
     assert engine._state.winner is None
 
 
+@pytest.mark.parametrize("dealt", [
+    ["alpha_wolf", "werewolf", "villager", "villager", "villager"],  # the werewolf dies first
+    ["alpha_wolf", "villager", "villager", "villager", "villager"],  # none was ever dealt
+])
+async def test_alpha_wolf_alone_takes_the_wolves_turn(dealt):
+    engine = make_engine(AlphaWolf, Werewolf, Villager)
+    await engine.start_game(["A", "B", "C", "D", "E"], dealt)
+    engine._state.players["p1"].alive = False
+    woken = []
+    async def capture(d): woken.append(d["role"])
+    engine.on(GameEvent.NIGHT_ROLE_WAKE, capture)
+
+    night = asyncio.create_task(engine.begin_night())
+    await answer_turn(engine, "alpha_wolf", {})
+    await answer_turn(engine, "werewolf", {"target": "p2"})
+    await night
+
+    assert woken == ["alpha_wolf", "werewolf"]
+    assert not engine._state.players["p2"].alive
+
+
+async def test_the_wolves_turn_is_skipped_once_every_wolf_is_dead():
+    engine = make_engine(AlphaWolf, Werewolf, Villager)
+    await engine.start_game(["A", "B", "C"], ["alpha_wolf", "werewolf", "villager"])
+    engine._state.players["p0"].alive = engine._state.players["p1"].alive = False
+    await engine.begin_night()
+    assert engine.prompt is None
+
+
 async def test_minion_alone_does_not_keep_the_game_going():
     engine = make_engine(Werewolf, Minion, Seer, Elder)
     await engine.start_game(["W", "M", "S", "E"], ["werewolf", "minion", "seer", "elder"])

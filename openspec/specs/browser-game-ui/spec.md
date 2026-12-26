@@ -31,11 +31,11 @@ The UI SHALL connect to `/loup_garou/ws`, request config and state on open, and 
 
 ### Requirement: Phase-aware status bar
 
-The header SHALL show the localized phase label and a compact progress track marking completed and current phases among setup, role reveal, night, day, vote, and game over.
+The header SHALL show the localized phase label, and the page colours SHALL follow the game clock: night for setup, role reveal and night, day for the news, dusk for the vote, and the winner's colours at game over.
 
 #### Scenario: Night active
 - **WHEN** the engine reports phase `night`
-- **THEN** the track SHALL mark earlier phases complete and night current
+- **THEN** the header SHALL read "Night" and the page SHALL take the night colours
 
 ### Requirement: Setup validation and guidance
 
@@ -57,7 +57,9 @@ Reveal SHALL prompt "pass the phone to <name>", flip a card on tap/Enter/Space, 
 - **WHEN** a player presses "hide role and pass"
 - **THEN** the card SHALL flip face-down before the next player's role is loaded
 
-On screens at least 500px tall the reveal SHALL fit one screen without page scrolling: the card SHALL take the height left between the handoff and the dock, and its medallion, role name and text SHALL scale with the card. The narrator's intro SHALL appear on the first player's face-down card. Shorter (landscape) screens SHALL keep a scrolling page.
+On screens at least 500px tall the reveal SHALL fit one screen without page scrolling: the card SHALL take the height left between the handoff and the dock, and its picture SHALL give up height before its text does. The narrator's intro SHALL appear on the first player's face-down card. Shorter (landscape) screens SHALL keep a scrolling page.
+
+Each role card SHALL credit its picture: title, maker, date and collection. The launcher's rules SHALL list every picture in the game with a link to its source.
 
 #### Scenario: Long role text on a small phone
 - **WHEN** the French Minion is revealed on a 360×640 screen

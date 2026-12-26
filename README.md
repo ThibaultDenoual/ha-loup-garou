@@ -40,7 +40,7 @@ The phone UI follows the game clock: night for secret roles and night turns, day
 
 <table>
   <tr>
-    <td align="center"><img src="assets/screenshots/setup.png" width="220" alt="Setup screen: players with pixel avatars and role counters"><br><sub>Prepare the village</sub></td>
+    <td align="center"><img src="assets/screenshots/setup.png" width="220" alt="Setup screen: the role cards and how many of each are in the game"><br><sub>Prepare the village</sub></td>
     <td align="center"><img src="assets/screenshots/reveal.png" width="220" alt="Role reveal card showing the Werewolf"><br><sub>Secret role reveal</sub></td>
     <td align="center"><img src="assets/screenshots/night-witch.png" width="220" alt="The Witch's night turn with heal and poison potions"><br><sub>The Witch wakes</sub></td>
   </tr>
@@ -144,7 +144,7 @@ All 12 roles are included and fully playable. You pick which roles to include wh
 | 👧 **Little Girl** | Village | — | Can peek during the wolves' turn, at the table — don't get caught! |
 | 🧙 **Witch** | Village | Save + poison | Two one-use potions: heal tonight's victim or poison anyone |
 | 💘 **Cupid** | Village | Night 1 only | Links two lovers; if one dies, so does the other |
-| 🐺👑 **Alpha Wolf** | Wolves | Convert | Once per game, converts a villager into a werewolf |
+| 🐺👑 **Alpha Wolf** | Wolves | Convert | Once per game, converts a villager into a werewolf. Left alone, hunts for the pack |
 | 🤫 **Minion** | Wolves | — | Wins if the wolves win; unknown to them, tries to find them without being caught |
 | ⭐ **Sheriff** | Village | — | Elected; their vote counts double |
 
@@ -230,3 +230,21 @@ Please open an issue before starting large changes.
 ## 📄 License
 
 MIT — see [LICENSE](LICENSE).
+
+The pictures are old prints in the public domain, shown as they were printed and cut out by
+[`scripts/make_prints.py`](scripts/make_prints.py). Each one is credited on its role card, and the
+Rules tab links to every scan:
+
+- Villager, Scapegoat, Sheriff, death, sun, card back: Rider-Waite tarot, Pamela Colman Smith,
+  London, 1909 (Wikimedia Commons)
+- Seer, Cupid, Elder: Marseille tarot, Lequart, Paris, 1890
+  (Source: [gallica.bnf.fr / BnF](https://gallica.bnf.fr/ark:/12148/btv1b10539498w))
+- Werewolf, Alpha Wolf, Hunter, Minion: popular prints, Pellerin, Épinal, about 1902 (Rijksmuseum)
+- Witch: English woodcut, 1720 (Wellcome Collection)
+- Little Girl: Ivan Bilibin, *Vasilisa the Beautiful*, 1902 (Getty Research Institute)
+- Justice: Dutch woodcut, 17th century (Rijksmuseum)
+- Moon and wolves: Gustave Doré, *Fables of La Fontaine*, 1867 (Project Gutenberg)
+
+The BnF lets its scans be reused for free in non-commercial projects, with this credit.
+Selling something made with those three cards needs
+[a licence from the BnF](https://www.bnf.fr/fr/faire-une-utilisation-commerciale-dune-reproduction).

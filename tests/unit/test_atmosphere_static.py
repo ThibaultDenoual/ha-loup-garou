@@ -185,6 +185,20 @@ async def test_on_role_sleep_sends_audio_url_for_seer():
     assert msg.audio_url == "/loup_garou/audio/fr/role_seer_sleep.mp3"
 
 
+async def test_the_alpha_wolf_is_told_to_tap_whoever_it_bit_before_sleeping():
+    """The bitten player learns it by touch, while everyone is asleep."""
+    from loup_garou.const import ALPHA_TAP_PAUSE
+
+    atm, server = make_atmosphere("static")
+    steps = []
+    server.narrate.side_effect = lambda msg: steps.append(msg.audio_url.rsplit("/", 1)[-1])
+    with patch(_SLEEP, new_callable=AsyncMock) as sleep:
+        sleep.side_effect = lambda seconds: steps.append(seconds)
+        await atm._on_role_sleep({"role": "alpha_wolf"})
+    # Time to walk round the table before being sent back to sleep.
+    assert steps[:3] == ["role_alpha_wolf_tap.mp3", ALPHA_TAP_PAUSE, "role_alpha_wolf_sleep.mp3"]
+
+
 async def test_on_game_over_wolves_win_sends_audio_url():
     atm, server = make_atmosphere("static")
     with patch(_SLEEP, new_callable=AsyncMock):

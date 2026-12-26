@@ -3,28 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161b3a">
 <title data-i18n="ui.app.title"></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jacquard+24&family=Pixelify+Sans:wght@500&display=swap">
-<link rel="stylesheet" href="css/pixel.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IM+Fell+Double+Pica&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&text=0123456789&display=swap">
+<link rel="stylesheet" href="css/woodcut.css">
 </head>
 <body>
 
 <header class="topbar">
-  <span id="time-icon"></span>
-  <div>
-    <div id="st-phase" class="phase-label" aria-live="polite"></div>
-    <div id="phase-track" class="track" role="img"></div>
-  </div>
+  <div id="st-phase" class="phase-label" aria-live="polite"></div>
   <div id="ws-status" class="conn" role="status"><span class="conn-text"></span></div>
-  <button id="btn-abandon" type="button" class="btn btn-small quit-btn" hidden><span id="abandon-icon"></span><span data-i18n="ui.app.abandon"></span></button>
+  <button id="btn-abandon" type="button" class="btn btn-small btn-plain quit-btn" data-i18n="ui.app.abandon" hidden></button>
 </header>
 
 <div id="toast" class="toast" role="alert" hidden></div>
 
 <div id="abandon-sheet" class="sheet-backdrop" hidden>
-  <div class="panel sheet stack" role="dialog" aria-modal="true" aria-labelledby="abandon-title">
+  <div class="sheet stack" role="dialog" aria-modal="true" aria-labelledby="abandon-title">
     <h2 id="abandon-title" data-i18n="ui.app.abandon_title"></h2>
     <p data-i18n="ui.app.abandon_confirm"></p>
     <div class="sheet-actions">
@@ -41,7 +39,7 @@
   <a href="/loup_garou/game/launcher.html" class="back-link" data-i18n="ui.app.home"></a>
   <h1 data-i18n="ui.setup.title"></h1>
 
-  <div class="panel stack">
+  <div class="stack">
     <div>
       <h2 data-i18n="ui.setup.players"></h2>
       <p class="hint" data-i18n="ui.setup.players_hint"></p>
@@ -50,22 +48,23 @@
     <button id="btn-add-player" type="button" class="btn btn-small" data-i18n="ui.setup.add_player"></button>
   </div>
 
-  <div class="panel stack">
+  <div class="stack">
     <div>
       <div class="spread">
         <h2 data-i18n="ui.setup.roles"></h2>
-        <span id="role-total-label" class="badge"></span>
+        <span id="role-total-label" class="dim"></span>
       </div>
       <p class="hint" data-i18n="ui.setup.roles_hint"></p>
     </div>
     <div id="setup-role-slots" class="role-list"></div>
   </div>
 
-  <p id="setup-hint" class="setup-hint" aria-live="polite"></p>
   <p id="version-footer" class="version"></p>
 
   <div class="dock">
     <div class="dock-actions">
+      <p class="setup-about small" aria-live="polite"><strong id="setup-about-name"></strong> <span id="setup-about"></span></p>
+      <p id="setup-hint" class="setup-hint" aria-live="polite"></p>
       <button id="btn-start-game" type="button" class="btn btn-primary" data-i18n="ui.setup.start_game" disabled></button>
     </div>
   </div>
@@ -84,14 +83,16 @@
       <div class="card-face card-front">
         <!-- The narrator sets the scene on the first card, which is otherwise empty. -->
         <p id="reveal-intro" class="intro" data-i18n="phase.role_reveal.start" hidden></p>
-        <span id="reveal-emblem"></span>
         <span class="reveal-tap" data-i18n="ui.reveal.tap_to_reveal"></span>
       </div>
       <div class="card-face card-back" aria-hidden="true" inert>
-        <span id="reveal-sprite" class="medallion"></span>
-        <div id="reveal-role-name" class="reveal-role-name"></div>
-        <span id="reveal-team" class="badge"></span>
-        <p id="reveal-role-desc" class="reveal-role-desc"></p>
+        <img id="reveal-print" class="print" alt="" draggable="false" width="800" height="1000">
+        <div class="words">
+          <div id="reveal-role-name" class="reveal-role-name"></div>
+          <p id="reveal-team" class="reveal-team"></p>
+          <p id="reveal-role-desc" class="reveal-role-desc"></p>
+          <p id="reveal-credit" class="credit"></p>
+        </div>
       </div>
     </div>
   </div>
@@ -107,27 +108,23 @@
 <section id="view-night" class="view" hidden>
 
   <div id="night-sleeping" class="sleep">
-    <span id="sleep-moon"></span>
+    <img class="moon" src="img/moon.webp" alt="" draggable="false" width="800" height="1000">
     <h1 id="night-heading"></h1>
     <p class="lede dim" data-i18n="ui.night.sleeping"></p>
   </div>
 
-  <div id="night-action" class="stack" hidden>
-    <div class="role-head">
-      <span id="na-sprite"></span>
+  <div id="night-action" class="stack split" hidden>
+    <div id="na-head" class="role-head">
+      <span id="na-print"></span>
       <h1 id="na-role-name"></h1>
     </div>
     <p id="na-prompt" class="lede"></p>
 
-    <div id="na-victim" class="panel victim" hidden></div>
+    <div id="na-victim" class="victim" hidden></div>
 
     <div id="na-witch-potions" class="potions" hidden>
-      <button id="witch-save-btn" type="button" class="btn" aria-pressed="false">
-        <span id="witch-save-icon"></span><span id="witch-save-label"></span>
-      </button>
-      <button id="witch-poison-btn" type="button" class="btn" data-variant="poison" aria-pressed="false">
-        <span id="witch-poison-icon"></span><span id="witch-poison-label"></span>
-      </button>
+      <button id="witch-save-btn" type="button" class="btn" aria-pressed="false"><span id="witch-save-label"></span></button>
+      <button id="witch-poison-btn" type="button" class="btn" data-variant="poison" aria-pressed="false"><span id="witch-poison-label"></span></button>
     </div>
 
     <p id="na-status" class="night-status" aria-live="polite" hidden></p>
@@ -135,13 +132,10 @@
   </div>
 
   <div id="night-seer" class="stack vision" hidden>
-    <span id="seer-sprite"></span>
     <p class="dim" data-i18n="ui.night.seer_sees"></p>
-    <div class="panel stack vision">
-      <span id="seer-avatar"></span>
-      <div id="seer-name" class="who-big"></div>
-      <div id="seer-role" class="role-big"></div>
-    </div>
+    <h1 id="seer-name"></h1>
+    <span id="seer-print"></span>
+    <p id="seer-role" class="role-big"></p>
   </div>
 
   <div class="dock">
@@ -154,9 +148,12 @@
 </section>
 
 <!-- Day ─────────────────────────────────────────────────────────────────── -->
-<section id="view-day" class="view" hidden>
-  <h1 id="day-heading"></h1>
-  <div id="day-announcement" class="panel announcement" aria-live="polite"></div>
+<section id="view-day" class="view split" hidden>
+  <div class="stack news">
+    <h1 id="day-heading"></h1>
+    <div id="day-print"></div>
+    <p id="day-announcement" class="announcement" aria-live="polite"></p>
+  </div>
   <div class="stack">
     <div class="spread">
       <h2 data-i18n="ui.day.villagers"></h2>
@@ -177,7 +174,10 @@
 
 <!-- Vote ────────────────────────────────────────────────────────────────── -->
 <section id="view-vote" class="view" hidden>
-  <p id="vote-wait" class="lede dim" data-i18n="ui.wait.listen" hidden></p>
+  <div id="vote-wait" class="wait" hidden>
+    <img class="card" src="img/justice.webp" alt="" draggable="false" width="800" height="1000">
+    <p class="lede" data-i18n="ui.wait.listen"></p>
+  </div>
   <div id="vote-ballot" class="stack">
     <div class="handoff stack">
       <p class="dim" data-i18n="ui.vote.pass_to"></p>
@@ -197,9 +197,9 @@
 
 <!-- Game over ───────────────────────────────────────────────────────────── -->
 <section id="view-game-over" class="view" hidden>
-  <div id="go-banner" class="panel winner">
-    <span id="go-sprite"></span>
-    <p id="go-msg" class="winner-msg"></p>
+  <div id="go-banner" class="winner">
+    <span id="go-print"></span>
+    <h1 id="go-msg" class="winner-msg"></h1>
   </div>
   <h2 data-i18n="ui.game_over.roles"></h2>
   <div id="go-grid"></div>

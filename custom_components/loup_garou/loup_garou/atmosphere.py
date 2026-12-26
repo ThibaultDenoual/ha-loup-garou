@@ -14,7 +14,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from ..const import (
     GameEvent, LIGHT_SCENES, ROLE_SCENE, STATIC_AUDIO_MAP, STATIC_AUDIO_MARGIN,
     STATIC_AUDIO_SECONDS, TTS_PHASE_DELAYS,
-    SPEAKER_GAP, SPEAKER_MAX_LINE, SPEAKER_START_TIMEOUT, DEATH_BEAT,
+    SPEAKER_GAP, SPEAKER_MAX_LINE, SPEAKER_START_TIMEOUT, DEATH_BEAT, ALPHA_TAP_PAUSE,
     CONF_AUDIO_SOURCE, CONF_AUDIO_OUTPUT, CONF_SPEAKER, CONF_LIGHTS, CONF_LANGUAGE, CONF_TTS_ENGINE,
 )
 
@@ -181,6 +181,12 @@ class Atmosphere:
 
     async def _on_role_sleep(self, data: dict) -> None:
         role_id = data.get("role")
+        if role_id == "alpha_wolf":
+            # The bitten player learns it by touch while the table sleeps, then
+            # wakes with the pack. Said every night, bite or not, so the line
+            # itself tells the table nothing.
+            await self.speak(self._narrate("role.alpha_wolf.tap", delay_key="role_wake"))
+            await asyncio.sleep(ALPHA_TAP_PAUSE)
         if self.t(f"role.{role_id}.sleep"):
             await self.speak(self._narrate(f"role.{role_id}.sleep", delay_key="role_sleep"))
         # Lights fade back to night as the role "obeys" the command

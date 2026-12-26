@@ -1,7 +1,7 @@
 import { translate } from '../i18n.js';
 import { h, $ } from '../dom.js';
 import { ROLE_ORDER, roleNameRef } from '../roles.js';
-import { avatar, sprite } from '../sprites.js';
+import { card } from '../prints.js';
 
 const MIN_PLAYERS = 3;
 const MAX_NAME = 20;
@@ -37,17 +37,18 @@ const _assigned = () => Object.values(_roleConfig).reduce((a, b) => a + b, 0);
 
 function _renderPlayers() {
   $('setup-player-list').replaceChildren(..._names.map((name, i) => {
-    const face = h('span', { class: 'avatar' }, avatar(name, 3));
     const input = h('input', {
       class: 'field',
       type: 'text',
+      name: 'player',
+      i18nLabel: 'ui.setup.player_name_placeholder',
       maxlength: MAX_NAME + 5,
       autocomplete: 'off',
+      spellcheck: 'false',
       i18nPlaceholder: 'ui.setup.player_name_placeholder',
       on: {
         input: e => {
           _names[i] = e.target.value;
-          face.replaceChildren(avatar(e.target.value, 3));
           _validate();
         },
       },
@@ -55,11 +56,11 @@ function _renderPlayers() {
     input.value = name;
     const remove = h('button', {
       type: 'button',
-      class: 'btn btn-icon',
+      class: 'btn btn-icon cross',
       i18nLabel: 'ui.setup.remove_player',
       on: { click: () => { _names.splice(i, 1); _renderPlayers(); _validate(); } },
-    }, sprite('cross', 2));
-    return h('div', { class: 'player-row' }, face, input, remove);
+    });
+    return h('div', { class: 'player-row' }, input, remove);
   }));
 }
 
@@ -69,26 +70,29 @@ function _renderRoles() {
     const less = h('button', {
       type: 'button',
       class: 'btn btn-icon',
+      text: '−',
       i18nLabel: ['ui.setup.role_less', { role: roleNameRef(rid) }],
       on: { click: () => _bump(rid, -1) },
-    }, sprite('minus', 2));
+    });
     const more = h('button', {
       type: 'button',
       class: 'btn btn-icon',
+      text: '+',
       i18nLabel: ['ui.setup.role_more', { role: roleNameRef(rid) }],
       on: { click: () => _bump(rid, 1) },
-    }, sprite('plus', 2));
+    });
     return h('div', { class: 'role-slot-row', data: { roleId: rid } },
-      sprite(rid, 2),
-      h('div', {},
-        h('div', { class: 'role-slot-name', i18n: `role.${rid}.name` }),
-        h('div', { class: 'role-slot-desc', i18n: `role.${rid}.description` })),
+      card(rid),
+      h('div', { class: 'role-slot-name', i18n: `role.${rid}.name` }),
       h('div', { class: 'stepper' }, less, count, more));
   }));
 }
 
 function _bump(rid, delta) {
   _roleConfig[rid] = Math.max(0, (_roleConfig[rid] || 0) + delta);
+  // What the last role touched does, beside the thumb.
+  translate($('setup-about-name'), `role.${rid}.name`);
+  translate($('setup-about'), `role.${rid}.description`);
   _validate();
 }
 
