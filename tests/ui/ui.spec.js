@@ -168,6 +168,23 @@ test('pass-the-phone game includes seer, werewolf, witch, day, vote, and victory
   await expect(page.locator('#setup-player-list input')).toHaveCount(names.length);
 });
 
+test('a game needs a wolf before it can start', async ({ page }) => {
+  await page.goto('/loup_garou/game/index.html');
+  for (const name of ['Alice', 'Bob', 'Carol']) {
+    await page.locator('#btn-add-player').click();
+    await page.locator('#setup-player-list input').last().fill(name);
+  }
+  const stepper = role => page.locator(`.role-slot-row[data-role-id="${role}"] button`);
+  await stepper('minion').nth(1).click();
+  for (let i = 0; i < 2; i++) await stepper('villager').nth(1).click();
+  await expect(page.locator('#setup-hint')).toHaveText('Add a Werewolf or an Alpha Wolf.');
+  await expect(page.locator('#btn-start-game')).toBeDisabled();
+
+  await stepper('minion').nth(0).click();
+  await stepper('alpha_wolf').nth(1).click();
+  await expect(page.locator('#btn-start-game')).toBeEnabled();
+});
+
 test('a reload in the middle of a vote carries on from the open ballot', async ({ page }) => {
   const names = ['Alice', 'Bob', 'Carol', 'Dave'];
   await page.goto('/loup_garou/game/index.html');

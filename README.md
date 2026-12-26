@@ -8,7 +8,7 @@ Lights flicker at nightfall. TTS narrates every elimination. One phone, passed a
 [![Tests](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/tests.yml/badge.svg)](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/tests.yml)
 [![Validate](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/validate.yml/badge.svg)](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/validate.yml)
 [![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-%3E%3D2024.4-blue.svg)](https://www.home-assistant.io)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-%3E%3D2024.7-blue.svg)](https://www.home-assistant.io)
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB.svg)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![GitHub Release](https://img.shields.io/github/v/release/ThibaultDenoual/ha-loup-garou?sort=semver)](https://github.com/ThibaultDenoual/ha-loup-garou/releases)

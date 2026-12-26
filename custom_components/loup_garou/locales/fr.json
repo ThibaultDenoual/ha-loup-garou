@@ -20,10 +20,12 @@
   "phase.role_reveal.start": "Au pied de la montagne, le petit village s'apprête à dormir. Mais parmi ses habitants, certains ne sont plus tout à fait humains… Chacun va maintenant découvrir son rôle, en secret.",
 
   "role.villager.name": "Villageois",
+  "role.villager.article": "un",
   "role.villager.description": "Vous êtes un simple villageois. Débusquez les loups-garous pendant le vote !",
   "role.villager.team": "Village",
 
   "role.werewolf.name": "Loup-Garou",
+  "role.werewolf.article": "un",
   "role.werewolf.description": "Vous êtes un loup-garou. Dévorez les villageois la nuit sans vous faire démasquer.",
   "role.werewolf.team": "Loups",
   "role.werewolf.wake": "Loups-garous… ouvrez les yeux. Reconnaissez-vous, et choisissez en silence votre victime.",
@@ -31,6 +33,7 @@
   "role.werewolf.action_prompt": "Désignez votre victime.",
 
   "role.seer.name": "Voyante",
+  "role.seer.article": "une",
   "role.seer.description": "Chaque nuit, vous pouvez regarder dans les yeux d'un joueur et découvrir s'il est loup-garou.",
   "role.seer.team": "Village",
   "role.seer.wake": "Voyante… ouvre les yeux. Désigne un joueur : son âme n'aura plus de secret pour toi.",
@@ -39,6 +42,7 @@
   "role.seer.result": "{name} est {article} {role}.",
 
   "role.hunter.name": "Chasseur",
+  "role.hunter.article": "un",
   "role.hunter.description": "Si vous êtes éliminé, vous pouvez emmener un autre joueur avec vous dans la mort.",
   "role.hunter.team": "Village",
   "role.hunter.wake": "Chasseur… tu es touché, mais il te reste une dernière balle. Épaule ton fusil, et choisis qui tombera avec toi.",
@@ -46,18 +50,22 @@
   "role.hunter.shoot_confirm": "Tirer",
 
   "role.elder.name": "Ancien",
+  "role.elder.article": "un",
   "role.elder.description": "Vous survivez à la première attaque des loups-garous. La deuxième vous sera fatale.",
   "role.elder.team": "Village",
 
   "role.scapegoat.name": "Bouc Émissaire",
+  "role.scapegoat.article": "un",
   "role.scapegoat.description": "Si le vote se termine en égalité, vous mourrez à la place.",
   "role.scapegoat.team": "Village",
 
   "role.little_girl.name": "Petite Fille",
+  "role.little_girl.article": "une",
   "role.little_girl.description": "Pendant le tour des loups-garous, vous pouvez entrouvrir les yeux pour les espionner. Ne vous faites pas prendre !",
   "role.little_girl.team": "Village",
 
   "role.witch.name": "Sorcière",
+  "role.witch.article": "une",
   "role.witch.description": "Vous possédez une potion de guérison et un poison, chacun utilisable une seule fois.",
   "role.witch.team": "Village",
   "role.witch.wake": "Sorcière… ouvre les yeux. Voici la victime de cette nuit. Lui sauveras-tu la vie… ou en prendras-tu une autre ?",
@@ -68,6 +76,7 @@
   "role.witch.poison_prompt": "Voulez-vous utiliser votre poison pour tuer quelqu'un ?",
 
   "role.cupid.name": "Cupidon",
+  "role.cupid.article": "un",
   "role.cupid.description": "La première nuit, vous liez deux joueurs par l'amour. S'ils meurent, ils meurent ensemble.",
   "role.cupid.team": "Village",
   "role.cupid.wake": "Cupidon… ouvre les yeux. Décoche tes flèches, et unis deux cœurs pour la vie… et pour la mort.",
@@ -75,6 +84,7 @@
   "role.cupid.action_prompt": "Désignez les deux amoureux.",
 
   "role.alpha_wolf.name": "Loup Alpha",
+  "role.alpha_wolf.article": "un",
   "role.alpha_wolf.description": "Une fois par partie, vous pouvez convertir un villageois en loup-garou.",
   "role.alpha_wolf.team": "Loups",
   "role.alpha_wolf.wake": "Loup Alpha… ouvre les yeux. Cette nuit, ta morsure peut faire d'un villageois l'un des tiens.",
@@ -83,10 +93,12 @@
   "role.alpha_wolf.action_prompt": "Désignez un villageois à convertir (ou passez).",
 
   "role.minion.name": "Sbire",
+  "role.minion.article": "un",
   "role.minion.description": "Vous êtes du côté des loups-garous, sans pouvoir, et ils ne savent pas qui vous êtes. Vous gagnez si les loups gagnent. Essayez de découvrir l'identité des loups sans vous faire prendre.",
   "role.minion.team": "Loups",
 
   "role.sheriff.name": "Shérif",
+  "role.sheriff.article": "un",
   "role.sheriff.description": "Votre voix compte double. Le village élit le shérif le premier jour.",
   "role.sheriff.team": "Village",
 
@@ -95,10 +107,8 @@
   "elimination.hunter_shot": "{name} entraîne {target} dans la mort.",
   "elimination.lover_grief": "{name} meurt de chagrin.",
   "elimination.witch_poison": "{name} a été empoisonné par la Sorcière. C'était {article} {role}.",
-  "elimination.scapegoat": "{name} est le bouc émissaire de cette égalité. C'était {article} {role}.",
+  "elimination.scapegoat": "{name} est le bouc émissaire de cette égalité.",
 
-  "article.male": "un",
-  "article.female": "une",
 
   "ui.app.abandon": "Quitter",
   "ui.app.abandon_confirm": "Tout le monde revient à la préparation. La partie ne pourra pas reprendre.",
@@ -144,6 +154,7 @@
   "ui.setup.hint.duplicate": "Les noms doivent être uniques.",
   "ui.setup.hint.roles_short": "Rôles restant à distribuer : {count}.",
   "ui.setup.hint.roles_over": "Trop de rôles : retirez-en {count}.",
+  "ui.setup.hint.need_wolf": "Ajoutez un Loup-Garou ou un Loup Alpha.",
   "ui.setup.hint.ready": "Tout le monde est là. Le village est prêt.",
   "ui.setup.start_game": "Commencer la partie",
   "ui.reveal.title": "Révélation des rôles",

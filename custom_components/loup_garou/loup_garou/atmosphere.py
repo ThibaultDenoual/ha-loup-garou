@@ -40,9 +40,6 @@ class SpeakerResult:
     NO_URL = "no_url"            # Home Assistant has no address to give the speaker
     NO_SPEAKER = "no_speaker"    # no speaker chosen
 
-# Roles whose French article is "une" (feminine)
-_FEMININE_ROLES = {"seer", "witch", "little_girl"}
-
 
 class Atmosphere:
     def __init__(
@@ -116,9 +113,7 @@ class Atmosphere:
         return text
 
     def _article(self, role_id: str) -> str:
-        if self._language == "fr":
-            return "une" if role_id in _FEMININE_ROLES else "un"
-        return self.t("article.male") or "a"
+        return self.t(f"role.{role_id}.article")
 
     # ── Event wiring ──────────────────────────────────────────────────────────
 
@@ -246,7 +241,8 @@ class Atmosphere:
         if is_tie and not eliminated_id:
             await self.speak(self._narrate("phase.vote.tie", delay_key="vote_result"))
             return
-        if eliminated_id:
+        # The scapegoat of a tie gets its own line as it dies.
+        if eliminated_id and not is_tie:
             pub = self._engine.get_public_state()
             players_by_id = {p["id"]: p for p in pub["players"]}
             p = players_by_id.get(eliminated_id, {})
@@ -272,13 +268,8 @@ class Atmosphere:
             ))
         elif cause == "scapegoat":
             name = data.get("name", "?")
-            role_id = data.get("role", "?")
-            role_name = self.t(f"role.{role_id}.name") or role_id
-            article = self._article(role_id)
             await self._live_death(self._narrate(
-                "elimination.scapegoat",
-                delay_key="elimination_live",
-                name=name, article=article, role=role_name,
+                "elimination.scapegoat", delay_key="elimination_live", name=name,
             ))
 
     async def _on_hunter_shot(self, data: dict) -> None:

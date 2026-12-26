@@ -34,15 +34,11 @@ TTS/light output layers that mirror the HA atmosphere for human testing.
 
 ### Requirement: Console game runner
 
-`run_console.py` SHALL default to an interactive mode driven by `ConsoleRunner` — prompting for names, one role per player (rejecting unknown role ids), then playing the full phase loop (night actions, vote or next-night choice) over stdin until the phase becomes `game_over` — and a `--non-interactive` mode that auto-drives night actions and votes from `players`/`roles` in config.
+`run_console.py [--language fr|en]` SHALL play a whole game over stdin with `ConsoleRunner`: it prompts for the names and one role per player (rejecting unknown role ids), then answers the engine's own prompts until the game is over.
 
-#### Scenario: Non-interactive validation
-- **WHEN** `--non-interactive` is used without matching player and role lists
-- **THEN** the runner SHALL exit with a usage error before starting the engine
-
-#### Scenario: Automatic playthrough
-- **WHEN** a non-interactive game runs
-- **THEN** wolves/seer SHALL pick targets, the witch SHALL save the pending victim and poison another, and play SHALL continue until a winner ends the game
+#### Scenario: A whole game from stdin
+- **WHEN** the script is started and fed the names, the roles and every answer
+- **THEN** it SHALL print the winner and exit without an error
 
 ### Requirement: Simulated TTS backends
 

@@ -55,7 +55,7 @@ Dispatch SHALL map `KeyError` to `bad_request` with "Missing required field: <na
 
 ### Requirement: Player names checked on start
 
-`start_game` SHALL apply the setup screen's rules to the player names before dealing: at least 3 players, no empty name, at most 20 characters, no `{` or `}`, and no two names that differ only by case. Names SHALL be trimmed first. A broken rule SHALL return `{"type": "error", "code": "invalid_setup", "reason": <reason>}`, where the reason (`need_players`, `empty_name`, `long_name`, `bad_chars`, `duplicate`) names the `ui.setup.hint.<reason>` key the browser shows, and the game SHALL stay in setup.
+`start_game` SHALL apply the setup screen's rules to the player names before dealing: at least 3 players, no empty name, at most 20 characters, no `{` or `}`, and no two names that differ only by case. Names SHALL be trimmed first. The roles SHALL include at least one Werewolf or Alpha Wolf; the Minion does not count. A broken rule SHALL return `{"type": "error", "code": "invalid_setup", "reason": <reason>}`, where the reason (`need_players`, `empty_name`, `long_name`, `bad_chars`, `duplicate`, `need_wolf`) names the `ui.setup.hint.<reason>` key the browser shows, and the game SHALL stay in setup.
 
 #### Scenario: Duplicate names from a scripted client
 - **WHEN** a client sends `start_game` with players `Alice`, `Bob` and `alice `
@@ -79,7 +79,7 @@ For each `night_role_wake` broadcast the server SHALL resolve `pending_kills` en
 
 ### Requirement: Browser TTS handshake
 
-In browser TTS mode the server SHALL broadcast `{"type": "narrate", "data": {"text", "lang", "audio_url"?, "audio_seconds"?}}`, block until a client sends `tts_done`, and release after the line's expected length (the clip's `audio_seconds`, or an estimate from the text) plus `NARRATION_MARGIN`, so narration can never stall the game nor cut a long clip short; with no connected clients it SHALL skip narration instantly.
+In browser TTS mode the server SHALL broadcast `{"type": "narrate", "data": {"text", "lang", "audio_url"?, "audio_seconds"?}}`, block until a client sends `tts_done`, and release after the line's expected length (the clip's `audio_seconds`, or an estimate from the text) plus `NARRATION_MARGIN`, so narration can never stall the game nor cut a long clip short; with no connected clients it SHALL skip narration instantly. A new line SHALL release the one in progress, which the browser drops without a `tts_done`, and SHALL keep its own wait.
 
 #### Scenario: No clients connected
 - **WHEN** `narrate` is called with an empty client set

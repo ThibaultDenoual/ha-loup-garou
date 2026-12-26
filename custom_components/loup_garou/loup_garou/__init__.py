@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant
 from ..const import (
     DOMAIN, CONF_SPEAKER, CONF_LIGHTS, CONF_LANGUAGE, CONF_TTS_ENGINE,
     CONF_AUDIO_SOURCE, CONF_AUDIO_OUTPUT,
-    DEFAULT_TTS_ENGINE, DEFAULT_AUDIO_SOURCE, DEFAULT_AUDIO_OUTPUT, VERSION, BUILD,
+    DEFAULT_TTS_ENGINE, DEFAULT_AUDIO_SOURCE, DEFAULT_AUDIO_OUTPUT, LANGUAGES, VERSION, BUILD,
 )
 from ..game_engine import GameEngine
 from ..game_server import LoupGarouServer
@@ -83,10 +83,13 @@ def entry_config(*sources: dict) -> dict:
     """Merge config sources over DEFAULTS, folding browser keys into CONF_* keys.
 
     Launcher saves made before this mapping existed stored "lights" and
-    "speaker" in the entry; they are picked up here too.
+    "speaker" in the entry; they are picked up here too. A language the game
+    does not speak is dropped: it has no locale file to load.
     """
     conf = dict(DEFAULTS)
     for source in sources:
+        if source.get(CONF_LANGUAGE) not in LANGUAGES:
+            source = {k: v for k, v in source.items() if k != CONF_LANGUAGE}
         conf.update(source)
         for wire, key in _WIRE_KEYS.items():
             if wire in source:

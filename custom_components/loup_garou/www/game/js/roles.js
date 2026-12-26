@@ -6,12 +6,10 @@ export const ROLE_ORDER = [
   'little_girl', 'witch', 'cupid', 'alpha_wolf', 'minion', 'sheriff',
 ];
 
-// Mirrors BaseRole.team in roles/impl/.
-const WOLVES = new Set(['werewolf', 'alpha_wolf', 'minion']);
-export const teamOf = roleId => (WOLVES.has(roleId) ? 'wolves' : 'village');
+// Mirrors BaseRole.is_wolf and BaseRole.team in roles/impl/.
+export const isWolf = roleId => roleId === 'werewolf' || roleId === 'alpha_wolf';
+export const teamOf = roleId => (isWolf(roleId) || roleId === 'minion' ? 'wolves' : 'village');
 
-// Grammatical gender for the {article} placeholder in narration lines.
-const FEMININE = new Set(['seer', 'witch', 'little_girl']);
-export const articleRef = roleId => ref(FEMININE.has(roleId) ? 'article.female' : 'article.male');
+export const articleRef = roleId => ref(`role.${roleId}.article`);
 
 export const roleNameRef = roleId => ref(`role.${roleId}.name`);

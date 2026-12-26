@@ -1,6 +1,6 @@
 import { translate } from '../i18n.js';
 import { h, $ } from '../dom.js';
-import { ROLE_ORDER, roleNameRef } from '../roles.js';
+import { ROLE_ORDER, isWolf, roleNameRef } from '../roles.js';
 import { card } from '../prints.js';
 
 const MIN_PLAYERS = 3;
@@ -107,6 +107,7 @@ function _problem() {
   const gap = names.length - _assigned();
   if (gap > 0) return ['ui.setup.hint.roles_short', { count: gap }];
   if (gap < 0) return ['ui.setup.hint.roles_over', { count: -gap }];
+  if (!ROLE_ORDER.some(rid => isWolf(rid) && _roleConfig[rid])) return ['ui.setup.hint.need_wolf'];
   return null;
 }
 

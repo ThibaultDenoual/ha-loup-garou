@@ -14,7 +14,7 @@ JS_FILES = sorted(WWW.glob("js/**/*.js"))
 LANGUAGES = ["fr", "en"]
 
 # Literal keys in JS: any quoted string in a translated namespace.
-KEY_RE = re.compile(r"""['"]((?:ui|launcher|role|phase|demo|article|team)\.[a-z0-9_.:]+)['"]""")
+KEY_RE = re.compile(r"""['"]((?:ui|launcher|role|phase|demo|elimination|team)\.[a-z0-9_.:]+)['"]""")
 # Namespaces passed whole to setConnection(); dynamic_keys() covers their keys.
 PREFIXES = {"ui.ws", "launcher.connection"}
 # Attributes that are read aloud or shown and so need data-i18n-* instead.
@@ -79,7 +79,7 @@ def dynamic_keys() -> set[str]:
     )}
     keys |= {f"launcher.lang.{lang}" for lang in LANGUAGES}
     for role in role_ids():
-        keys |= {f"role.{role}.{field}" for field in ("name", "description", "team")}
+        keys |= {f"role.{role}.{field}" for field in ("name", "article", "description", "team")}
     keys |= {f"credit.{name}" for name in print_ids()}
     for role in ("werewolf", "seer", "witch", "cupid", "alpha_wolf"):
         keys.add(f"role.{role}.action_prompt")

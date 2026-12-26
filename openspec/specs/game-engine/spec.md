@@ -96,6 +96,12 @@ When eliminating a player the engine SHALL consult every active role's `on_befor
 - **WHEN** a linked lover is eliminated
 - **THEN** the surviving lover SHALL be eliminated with cause `lover_grief`
 
+A role SHALL stay active for the whole game once dealt, even when no player holds it any more.
+
+#### Scenario: Cupid turned into a werewolf
+- **WHEN** the Alpha Wolf converts Cupid and a lover is later eliminated
+- **THEN** the surviving lover SHALL still die of grief
+
 ### Requirement: Win detection
 
 After eliminations the engine SHALL ask each active role to `check_win`; a returned team ends the game, and if every player is dead the village SHALL win by default.

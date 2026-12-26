@@ -1,5 +1,7 @@
 """Rules a new game's players must follow — zero HA imports.
 
+The server adds one rule about the roles: `need_wolf`, a game needs a wolf.
+
 They mirror the setup screen (`www/game/js/views/setup.js`), so a client that
 skips the browser checks still cannot start a game the UI would refuse. Each
 reason matches a `ui.setup.hint.<reason>` locale key.

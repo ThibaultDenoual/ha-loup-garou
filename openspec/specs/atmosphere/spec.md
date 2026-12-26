@@ -65,7 +65,11 @@ When the Hunter wakes to shoot, Atmosphere SHALL set the `death` scene and play 
 
 ### Requirement: Vote and game-over cues
 
-Atmosphere SHALL speak the vote-start line, the tie or result line on vote resolution, and on game over SHALL apply the winner's light scene (wolves strobe, village warm, lovers rose) with the matching win message.
+Atmosphere SHALL speak the vote-start line, the tie or result line on vote resolution, and on game over SHALL apply the winner's light scene (wolves strobe, village warm, lovers rose) with the matching win message. When a tie kills the scapegoat, only the live `elimination.scapegoat` line SHALL tell it: the village voted nobody out.
+
+#### Scenario: Tie with a scapegoat
+- **WHEN** a tied vote eliminates the scapegoat
+- **THEN** Atmosphere SHALL speak one line about that death, not two
 
 #### Scenario: Wolves win
 - **WHEN** the winner is `wolves`
@@ -101,9 +105,9 @@ Recorded clips SHALL be sent as absolute URLs built from `get_url` (the Network 
 - **WHEN** a new speaker entity is applied
 - **THEN** subsequent narration SHALL target the new speaker
 
-### Requirement: French article handling
+### Requirement: Role articles
 
-For French, Atmosphere SHALL use "une" for the feminine roles (seer, witch, little girl) and "un" otherwise; for other languages it SHALL use the locale's article key.
+Lines that name a role SHALL take its article from the locale key `role.<id>.article`, so each language says it correctly.
 
 #### Scenario: Feminine role article
 - **WHEN** announcing a witch's death in French
