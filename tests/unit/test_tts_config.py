@@ -56,14 +56,6 @@ def make_server_with_fake_client():
     return server, ws
 
 
-async def test_narrate_returns_immediately_when_no_clients():
-    engine = MagicMock()
-    engine.on = MagicMock()
-    server = LoupGarouServer(engine)
-    # Should complete without blocking
-    await asyncio.wait_for(server.narrate(NarrationMessage("hello", "fr")), timeout=1.0)
-
-
 async def test_narrate_broadcasts_narrate_message():
     server, ws = make_server_with_fake_client()
     async def resolve_future():

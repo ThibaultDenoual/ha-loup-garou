@@ -487,6 +487,7 @@ async def test_on_game_over_wolves_win_narrates():
     with patch.object(atm, "_set_lights", new_callable=AsyncMock), \
          patch(_SLEEP, new_callable=AsyncMock):
         await atm._on_game_over({"winner": "wolves"})
+        await atm.shutdown()
     server.narrate.assert_awaited_once()
 
 
@@ -497,6 +498,7 @@ async def test_on_game_over_village_win_narrates():
     with patch.object(atm, "_set_lights", new_callable=AsyncMock), \
          patch(_SLEEP, new_callable=AsyncMock):
         await atm._on_game_over({"winner": "village"})
+        await atm.shutdown()
     server.narrate.assert_awaited_once()
 
 
@@ -593,7 +595,7 @@ async def test_on_player_eliminated_wolf_kill_is_silent():
 
 async def test_set_lights_calls_ha_service_for_each_light():
     atm, hass, _ = make_atmosphere()
-    atm._lights = ["light.a", "light.b"]
+    atm._room.entities = ["light.a", "light.b"]
     await atm._set_lights("night")
     assert hass.services.async_call.await_count == 2
 
@@ -606,20 +608,111 @@ async def test_set_lights_unknown_scene_is_noop():
 
 async def test_set_lights_no_lights_configured_is_noop():
     atm, hass, _ = make_atmosphere()
-    atm._lights = []
+    atm._room.entities = []
     await atm._set_lights("night")
     hass.services.async_call.assert_not_awaited()
-
-
-async def test_set_lights_strips_flash_and_strobe_keys():
-    atm, hass, _ = make_atmosphere()
-    await atm._set_lights("death")  # death scene has flash=True
-    call_data = hass.services.async_call.call_args[0][2]
-    assert "flash" not in call_data
-    assert "strobe" not in call_data
 
 
 async def test_set_lights_service_error_does_not_raise():
     atm, hass, _ = make_atmosphere()
     hass.services.async_call = AsyncMock(side_effect=Exception("light broken"))
     await atm._set_lights("night")
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# The room's lights around a game
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def watch_room(atm):
+    """Replace the room with one that notes what it is asked, and when."""
+    steps: list = []
+    atm._room = MagicMock()
+    atm._room.scene = AsyncMock(side_effect=lambda key: steps.append(key))
+    atm._room.show = MagicMock(side_effect=lambda key: steps.append(f"show {key}"))
+    atm._room.restore = AsyncMock(side_effect=lambda: steps.append("restore"))
+
+    async def speak(msg):
+        steps.append("line")
+
+    atm.speak = speak
+    return steps
+
+
+async def test_a_win_plays_its_show_then_gives_the_lights_back():
+    from loup_garou.const import LIGHTS_BACK_AFTER
+
+    atm, _, _ = make_atmosphere()
+    steps = watch_room(atm)
+    with patch(_SLEEP, new_callable=AsyncMock) as sleep:
+        await atm._on_game_over({"winner": "wolves"})
+        # The new-game prompt doesn't wait for the lights.
+        assert steps == ["show wolves_win", "line", "line"]
+        await atm._ending
+    assert steps[-1] == "restore"
+    assert sleep.await_args.args == (LIGHTS_BACK_AFTER,)
+
+
+async def test_the_end_of_a_demo_does_not_cut_the_show():
+    atm, _, _ = make_atmosphere()
+    steps = watch_room(atm)
+    held = asyncio.Event()
+    atm._ending = asyncio.create_task(held.wait())
+    await atm._on_phase_changed({"phase": "setup"})
+    assert "restore" not in steps
+    held.set()
+    await atm._ending
+
+
+async def test_quitting_gives_the_lights_back_at_once():
+    atm, _, _ = make_atmosphere()
+    steps = watch_room(atm)
+    await atm._on_phase_changed({"phase": "setup"})
+    await atm._ending
+    assert steps == ["restore"]
+
+
+async def test_the_first_night_waits_for_the_intro():
+    atm, _, _ = make_atmosphere()
+    steps = watch_room(atm)
+    said = asyncio.Event()
+
+    async def intro():
+        await said.wait()
+        steps.append("intro over")
+
+    atm._intro_task = asyncio.create_task(intro())
+    night = asyncio.create_task(atm._on_phase_changed({"phase": "night"}))
+    await asyncio.sleep(0.01)
+    assert steps == []
+    said.set()
+    await night
+    assert steps == ["intro over", "night", "line"]
+
+
+async def test_quitting_stops_the_intro():
+    atm, _, _ = make_atmosphere()
+    watch_room(atm)
+    intro = atm._intro_task = asyncio.create_task(asyncio.Event().wait())
+    await atm._on_phase_changed({"phase": "setup"})
+    await atm._ending
+    assert intro.cancelled()
+
+
+async def test_unloading_gives_the_lights_back():
+    atm, _, _ = make_atmosphere()
+    steps = watch_room(atm)
+    atm._intro_task = asyncio.create_task(asyncio.Event().wait())
+    await atm.shutdown()
+    assert steps == ["restore"]
+    assert atm._intro_task.cancelled()
+
+
+async def test_a_new_game_cuts_the_last_ones_show():
+    atm, _, _ = make_atmosphere()
+    steps = watch_room(atm)
+    show = atm._ending = asyncio.create_task(asyncio.Event().wait())
+    await atm._on_game_started({})
+    await atm._ending
+    await atm._intro_task
+    assert show.cancelled()
+    assert steps == ["restore", "line"]

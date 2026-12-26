@@ -46,8 +46,12 @@ class LoupGarouServer:
         self._clients: set[web.WebSocketResponse] = set()
         self._game_task: asyncio.Task | None = None
         self._tts_future: asyncio.Future | None = None
+        self._line_ends_at = 0.0
         self._demo_task: asyncio.Task | None = None
         self._demo_runner: DemoRunner | None = None
+        self._demo_step: str | None = None
+        # How the last demo ended, when no page was open to hear it.
+        self._unseen_demo: dict | None = None
         # Pacing between scripted demo steps; lowered to 0 in tests.
         self._demo_action_delay = demo_action_delay
         self._demo_step_delay = demo_step_delay
@@ -112,7 +116,11 @@ class LoupGarouServer:
                     _LOGGER.warning("WS error: %s", ws.exception())
         finally:
             self._clients.discard(ws)
-            _LOGGER.debug("WS client disconnected")
+            if self._clients:
+                _LOGGER.debug("WS client disconnected")
+            else:
+                _LOGGER.debug("Last WS client disconnected")
+                self._end_line_on_time()
 
         return ws
 
@@ -151,7 +159,7 @@ class LoupGarouServer:
 
     async def broadcast(self, message: dict) -> None:
         dead: set[web.WebSocketResponse] = set()
-        for ws in self._clients:
+        for ws in list(self._clients):
             try:
                 await ws.send_json(message)
             except Exception:
@@ -167,15 +175,20 @@ class LoupGarouServer:
         When msg.audio_url is set the browser plays a pre-recorded MP3 instead of
         synthesising speech, falling back to Web Speech API on error.
         A new line replaces the one in progress, as it does in the browser.
+        With no page open the line still takes its expected length, so the game
+        keeps its pace for whoever comes back.
         """
-        if not self._clients:
-            return
         if self._tts_future and not self._tts_future.done():
             self._tts_future.set_result(None)
-        future = self._tts_future = asyncio.get_running_loop().create_future()
+        loop = asyncio.get_running_loop()
+        future = self._tts_future = loop.create_future()
+        self._line_ends_at = loop.time() + msg.expected_seconds()
         timeout = msg.expected_seconds() + NARRATION_MARGIN
         try:
             await self.broadcast({"type": "narrate", "data": msg.to_payload()})
+            if not self._clients:
+                _LOGGER.debug("No page open to play the %s line", msg.delay_key)
+                self._end_line_on_time()
             await asyncio.wait_for(future, timeout=timeout)
         except asyncio.TimeoutError:
             _LOGGER.warning("Browser narration timed out after %.0f s for: %.60s", timeout, msg.text)
@@ -186,6 +199,15 @@ class LoupGarouServer:
         finally:
             if self._tts_future is future:
                 self._tts_future = None
+
+    def _end_line_on_time(self) -> None:
+        """Nobody is left to say tts_done: release the current line when it would end."""
+        future = self._tts_future
+        if future and not future.done():
+            timer = asyncio.get_running_loop().call_at(
+                self._line_ends_at, lambda: future.done() or future.set_result(None)
+            )
+            future.add_done_callback(lambda _: timer.cancel())
 
     # ── Command dispatch ──────────────────────────────────────────────────────
 
@@ -239,7 +261,11 @@ class LoupGarouServer:
                                     )
                         asyncio.create_task(_run_test())
                 case "get_demos":
-                    await ws.send_json({"type": "demo_presets", "presets": list_demos()})
+                    await ws.send_json({
+                        "type": "demo_presets",
+                        "presets": list_demos(),
+                        "status": self._demo_status(),
+                    })
                 case "run_demo":
                     _require(data, "preset")
                     reason = self._demo_rejection_reason(data["preset"])
@@ -308,7 +334,8 @@ class LoupGarouServer:
 
     async def _cmd_abandon_game(self) -> None:
         if self._demo_running():
-            raise ValueError("demo already running")
+            await self._cmd_stop_demo()
+            return
         await self._stop_game()
         await self._engine.reset()
 
@@ -324,6 +351,13 @@ class LoupGarouServer:
     def _demo_running(self) -> bool:
         return self._demo_task is not None and not self._demo_task.done()
 
+    def _demo_status(self) -> dict | None:
+        """What a page that just opened should know about demos, if anything."""
+        if self._demo_running():
+            return {"preset": self._demo_runner.key, "running": True, "step": self._demo_step}
+        status, self._unseen_demo = self._unseen_demo, None
+        return status
+
     def _demo_rejection_reason(self, preset: str) -> str | None:
         """Why this demo cannot start right now, or None if it can."""
         if self._demo_running():
@@ -338,6 +372,8 @@ class LoupGarouServer:
         script = DEMOS[preset]
 
         async def _on_step(step: str) -> None:
+            _LOGGER.debug("Demo %s: %s", script.key, step)
+            self._demo_step = step
             await self.broadcast({"type": "demo_step", "data": {"preset": script.key, "step": step}})
 
         runner = DemoRunner(
@@ -347,7 +383,10 @@ class LoupGarouServer:
             step_delay=self._demo_step_delay,
             on_step=_on_step,
         )
+        _LOGGER.debug("Demo %s starts", script.key)
         self._demo_runner = runner
+        self._demo_step = None
+        self._unseen_demo = None
         self._demo_task = asyncio.create_task(self._run_demo(runner))
         await self.broadcast({"type": "demo_started", "data": {"preset": script.key}})
 
@@ -359,8 +398,15 @@ class LoupGarouServer:
         except Exception:
             _LOGGER.exception("Demo failed")
             await self.broadcast({"type": "demo_error", "data": {"msg": "demo_failed"}})
+            self._demo_ended(runner.key, "failed")
         else:
             await self.broadcast({"type": "demo_finished", "data": {"preset": runner.key}})
+            self._demo_ended(runner.key, "finished")
+
+    def _demo_ended(self, preset: str, result: str) -> None:
+        _LOGGER.debug("Demo %s %s", preset, result)
+        if not self._clients:
+            self._unseen_demo = {"preset": preset, "running": False, "result": result}
 
     async def _cmd_stop_demo(self) -> None:
         task = self._demo_task
@@ -387,4 +433,12 @@ class LoupGarouServer:
         async def broadcast_snapshot(state: dict) -> None:
             await self.broadcast({"type": "snapshot", "state": state})
 
+        async def log_phase(data: dict) -> None:
+            _LOGGER.debug("Phase: %s", data["phase"])
+
+        async def log_winner(data: dict) -> None:
+            _LOGGER.debug("Game over, winner: %s", data["winner"])
+
+        self._engine.on(GameEvent.PHASE_CHANGED, log_phase)
+        self._engine.on(GameEvent.GAME_OVER, log_winner)
         self._engine.on(GameEvent.STATE_CHANGED, broadcast_snapshot)

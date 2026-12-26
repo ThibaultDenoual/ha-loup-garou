@@ -25,7 +25,7 @@ from unittest.mock import AsyncMock  # noqa: E402
 
 import pytest  # noqa: E402
 
-from loup_garou.const import LIGHT_SCENES  # noqa: E402
+from loup_garou.const import LIGHT_SCENES, LIGHT_SHOWS  # noqa: E402
 from loup_garou.demo import DEMOS, DemoRunner  # noqa: E402
 from loup_garou.game_engine import GameEngine  # noqa: E402
 from loup_garou.loup_garou.atmosphere import Atmosphere  # noqa: E402
@@ -36,7 +36,7 @@ LIGHTS = ["light.living_room", "light.hallway"]
 # Scenes the smoke test is meant to prove. The "death" flash is absent on purpose:
 # the atmosphere only flashes it for lover grief, scapegoat and hunter shots, which
 # the later presets cover — a plain wolf kill or village vote does not.
-EXPECTED_SCENES = ("night", "seer_wake", "wolf_wake", "day", "village_win")
+EXPECTED_SCENES = ("night", "seer_wake", "wolf_wake", "day")
 
 
 @pytest.fixture(autouse=True)
@@ -109,6 +109,12 @@ async def test_demo_lights_every_expected_scene():
     scenes = light_scenes(hass)
     for expected in EXPECTED_SCENES:
         assert expected in scenes, f"{expected} never lit (got {scenes})"
+
+
+async def test_demo_ends_on_the_village_colours():
+    _, hass, _ = await play()
+    last = hass.services.async_call.await_args_list[-1].args[2]
+    assert last["rgb_color"] in LIGHT_SHOWS["village_win"]["colors"]
 
 
 async def test_demo_lights_reach_both_configured_lights():

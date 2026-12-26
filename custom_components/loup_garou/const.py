@@ -218,25 +218,36 @@ LIGHT_SCENES: dict[str, dict] = {
         "rgb_color": (139, 0, 0),
         "brightness":             38,
         "transition":             1,
-        "flash": True,
-    },
-    "wolves_win": {
-        "rgb_color": (200, 0, 0),
-        "brightness":             153,
-        "transition":             0,
-        "strobe": True,
-    },
-    "village_win": {
-        "rgb_color": (255, 220, 100),
-        "brightness":             255,
-        "transition":             1,
-    },
-    "lovers_win": {
-        "rgb_color": (255, 107, 157),
-        "brightness":             128,
-        "transition":             1,
     },
 }
+
+# How each win looks: every light fades on its own between dim and bright, and
+# from one of these colours to another. See loup_garou/lights.py.
+LIGHT_SHOWS: dict[str, dict] = {
+    "wolves_win": {
+        "colors": [(255, 0, 0)],
+        "brightness": (30, 230),
+    },
+    "village_win": {
+        "colors": [
+            (255, 190, 40),   # gold
+            (255, 110, 0),    # orange
+            (60, 220, 60),    # green
+            (60, 170, 255),   # sky blue
+            (255, 80, 170),   # pink
+        ],
+        "brightness": (130, 255),
+    },
+    "lovers_win": {
+        "colors": [(255, 107, 157), (255, 20, 100)],  # rose, deep pink
+        "brightness": (60, 190),
+    },
+}
+SHOW_FADE = (1.5, 4.0)    # seconds per fade; any quicker would flash
+
+# The lights go back to how the game found them this long after its last line.
+LIGHTS_BACK_AFTER = 8.0
+LIGHTS_BACK_FADE = 2.0
 
 # Locale keys whose text never changes at runtime — can be served as pre-recorded MP3s.
 # Maps locale key → audio filename stem (no lang prefix, no extension).

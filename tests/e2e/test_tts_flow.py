@@ -114,11 +114,24 @@ async def test_tts_done_from_second_client_unblocks_narrate():
                     await narrate_task  # clean up the task before teardown
 
 
-async def test_narrate_skips_when_no_clients_connected():
-    """narrate() returns immediately with no clients — no stall."""
+async def test_a_line_keeps_its_length_with_no_page_open():
+    """The game must not race ahead because everyone has left."""
     engine, srv = make_tts_server()
-    # Don't connect any client
-    await asyncio.wait_for(srv.narrate(NarrationMessage("nobody home", "fr")), timeout=1.0)
+    started = asyncio.get_running_loop().time()
+    await srv.narrate(NarrationMessage("nobody home", "fr", audio_seconds=0.3))
+    assert 0.25 < asyncio.get_running_loop().time() - started < 1.0
+
+
+async def test_a_line_ends_on_time_when_the_last_page_leaves_during_it():
+    engine, srv = make_tts_server()
+    async with TestServer(make_app(srv)) as ts, aiohttp.ClientSession() as session:
+        ws = await ws_connect(ts, session)
+        started = asyncio.get_running_loop().time()
+        line = asyncio.create_task(srv.narrate(NarrationMessage("x", "fr", audio_seconds=0.6)))
+        await drain(ws, until_type="narrate")
+        await ws.close()
+        await line
+    assert 0.5 < asyncio.get_running_loop().time() - started < 2.0
 
 
 async def test_narrate_broadcasts_to_all_clients():

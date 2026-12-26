@@ -203,6 +203,7 @@ async def test_on_game_over_wolves_win_sends_audio_url():
     atm, server = make_atmosphere("static")
     with patch(_SLEEP, new_callable=AsyncMock):
         await atm._on_game_over({"winner": "wolves"})
+        await atm.shutdown()
     urls = [call.args[0].audio_url for call in server.narrate.await_args_list]
     # The winner, then the call to turn the cards over.
     assert urls == [
