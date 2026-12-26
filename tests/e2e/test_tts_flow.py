@@ -68,6 +68,23 @@ async def test_tts_done_unblocks_narrate():
                 await narrate_task  # clean up the task before teardown
 
 
+async def test_a_new_line_takes_over_from_the_one_in_progress():
+    """The phone drops the old line without a tts_done, so the server must let it go
+    at once, and the old line must not take the new one's tts_done with it."""
+    engine, srv = make_tts_server()
+    async with TestServer(make_app(srv)) as ts, aiohttp.ClientSession() as session:
+        async with await ws_connect(ts, session) as ws:
+            intro = asyncio.create_task(srv.narrate(NarrationMessage("x" * 400, "fr")))
+            await drain(ws, until_type="narrate")
+            night = asyncio.create_task(srv.narrate(NarrationMessage("y" * 400, "fr")))
+            await drain(ws, until_type="narrate")
+
+            await asyncio.wait_for(intro, timeout=1.0)
+            assert not night.done()
+            await ws.send_json({"cmd": "tts_done", "data": {}})
+            await asyncio.wait_for(night, timeout=1.0)
+
+
 async def test_tts_done_from_second_client_unblocks_narrate():
     """Any connected client's tts_done resolves the shared future."""
     engine, srv = make_tts_server()

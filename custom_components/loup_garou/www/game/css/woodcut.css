@@ -234,7 +234,9 @@ div.player-card { padding: 10px 0; border-top: 1px solid var(--rule); justify-co
 #view-setup { padding-bottom: 64px; }
 .setup-about:not(:has(span:not(:empty))) { display: none; }
 .setup-hint { font-weight: 700; }
-.setup-hint[data-ok="true"] { color: var(--village-text); }
+.setup-hint[data-tone="ok"] { color: var(--village-text); }
+.setup-hint[data-tone="error"], .player-row .field[aria-invalid="true"] { color: var(--wolf-text); }
+.player-row .field[aria-invalid="true"] { text-decoration: underline 2px; text-underline-offset: 4px; }
 
 /* ── Reveal ───────────────────────────────────────────────────────────────── */
 
@@ -333,7 +335,8 @@ div.player-card { padding: 10px 0; border-top: 1px solid var(--rule); justify-co
   font-weight: 700; color: #fff5dd; background: var(--vermilion);
   border: 2px solid var(--ink); border-radius: 6px;
 }
-.sheet-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(22 18 30 / 0.7); overscroll-behavior: contain; }
+.sheet-backdrop { width: 100%; max-width: none; height: 100%; max-height: none; padding: 0; background: rgb(22 18 30 / 0.7); border: 0; overscroll-behavior: contain; }
+.sheet-backdrop[open] { display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
   width: 100%; max-width: 480px;
   padding: 28px var(--gutter) calc(20px + env(safe-area-inset-bottom));
@@ -396,7 +399,7 @@ select.field {
 .lights-field { cursor: pointer; }
 .chip { display: inline-flex; align-items: center; max-width: 100%; padding-left: 12px; font-size: 0.9375rem; border: 1px solid var(--rule); border-radius: 6px; }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip button { width: 36px; height: 36px; font-size: 1.25rem; line-height: 1; background: none; border: 0; cursor: pointer; }
+.chip button { width: 44px; height: 44px; font-size: 1.25rem; line-height: 1; background: none; border: 0; cursor: pointer; }
 .lights-panel { position: absolute; inset: calc(100% + 6px) 0 auto; z-index: 30; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--ground); border: 2px solid var(--fg); border-radius: 6px; }
 .lights-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lights-toolbar .count { margin-left: auto; font-size: 0.9375rem; color: var(--fg-dim); }

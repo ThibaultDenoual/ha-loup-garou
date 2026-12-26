@@ -39,7 +39,7 @@ The header SHALL show the localized phase label, and the page colours SHALL foll
 
 ### Requirement: Setup validation and guidance
 
-Setup SHALL allow adding/removing named players, require at least 3, unique non-empty names, and a role count exactly equal to the player count; the start button SHALL stay disabled with a localized hint explaining the remaining condition, and role counters SHALL be bounded by the current player total.
+Setup SHALL allow adding/removing named players, require at least 3, unique non-empty names, a role count exactly equal to the player count, and at least one Werewolf or Alpha Wolf; the start button SHALL stay disabled with a localized hint explaining the remaining condition, and role counters SHALL be bounded by the current player total. A name that is too long, holds `{` or `}`, or repeats an earlier one SHALL be marked on its own field (`aria-invalid`), with the hint in the error colour; a name still to type is not an error.
 
 #### Scenario: Duplicate names
 - **WHEN** two players share a name

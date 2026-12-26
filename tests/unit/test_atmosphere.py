@@ -1,7 +1,9 @@
 """Unit tests for Atmosphere — TTS modes, phase delays, event handlers."""
 from __future__ import annotations
 
+import json
 import sys
+from pathlib import Path
 from unittest.mock import MagicMock
 
 # Stub homeassistant before importing anything that pulls it in.
@@ -28,6 +30,8 @@ import pytest
 from loup_garou.const import GameEvent, TTS_PHASE_DELAYS
 from loup_garou.loup_garou.atmosphere import Atmosphere
 from loup_garou.narration import NarrationMessage
+
+LOCALES = Path(__file__).parent.parent.parent / "custom_components" / "loup_garou" / "locales"
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -75,8 +79,11 @@ _LOCALE = {
     "role.seer.name": "voyante",
     "elimination.hunter_shot": "{name} tire sur {target}.",
     "elimination.lover_grief": "{name} meurt de chagrin.",
-    "elimination.scapegoat": "{name} était {article} {role}.",
-    "article.male": "a",
+    "elimination.scapegoat": "{name} est le bouc émissaire.",
+    "role.werewolf.article": "un",
+    "role.seer.article": "une",
+    "role.witch.article": "une",
+    "role.little_girl.article": "une",
 }
 
 _SLEEP = "loup_garou.loup_garou.atmosphere.asyncio.sleep"
@@ -285,6 +292,12 @@ def test_article_feminine_for_seer():
     assert atm._article("seer") == "une"
 
 
+def test_english_says_an_elder_and_an_alpha_wolf():
+    atm, _, _ = make_atmosphere(language="en")
+    atm._locale = json.loads((LOCALES / "en.json").read_text())
+    assert [atm._article(r) for r in ("elder", "alpha_wolf", "seer")] == ["an", "an", "a"]
+
+
 def test_article_feminine_for_witch():
     atm, _, _ = make_atmosphere(language="fr")
     assert atm._article("witch") == "une"
@@ -435,6 +448,21 @@ async def test_on_vote_resolved_tie_narrates():
     atm, _, _ = make_atmosphere(audio_source="tts", audio_output="browser", server=server)
     with patch(_SLEEP, new_callable=AsyncMock):
         await atm._on_vote_resolved({"eliminated": None, "tie": True})
+    server.narrate.assert_awaited_once()
+
+
+async def test_the_scapegoat_of_a_tie_is_announced_once():
+    """The village voted nobody out: only the scapegoat line tells the death."""
+    server = MagicMock()
+    server.narrate = AsyncMock()
+    atm, _, engine = make_atmosphere(audio_source="tts", audio_output="browser", server=server)
+    goat = {"id": "p0", "name": "Alice", "role_id": "scapegoat", "alive": True}
+    engine.get_public_state.return_value = {"players": [goat]}
+    with patch(_SLEEP, new_callable=AsyncMock):
+        await atm._on_vote_resolved({"eliminated": "p0", "tie": True})
+        server.narrate.assert_not_awaited()
+        await atm._on_player_eliminated(
+            {"player_id": "p0", "name": "Alice", "role": "scapegoat", "cause": "scapegoat"})
     server.narrate.assert_awaited_once()
 
 

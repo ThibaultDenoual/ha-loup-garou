@@ -9,9 +9,11 @@ from aiohttp.test_utils import TestServer
 
 from loup_garou.const import GameEvent
 from loup_garou.narration import NarrationMessage
+from loup_garou.roles.impl.alpha_wolf import AlphaWolf
 from loup_garou.roles.impl.cupid import Cupid
 from loup_garou.roles.impl.elder import Elder
 from loup_garou.roles.impl.hunter import Hunter
+from loup_garou.roles.impl.minion import Minion
 from loup_garou.roles.impl.scapegoat import Scapegoat
 from loup_garou.roles.impl.seer import Seer
 from loup_garou.roles.impl.sheriff import Sheriff
@@ -22,7 +24,8 @@ from tests.e2e.conftest import (
     answer, deal, drain, make_app, make_server, prompt_of, vote_out, wait_day_choice, wait_prompt,
 )
 
-ROLES = (Villager, Werewolf, Seer, Witch, Hunter, Scapegoat, Cupid, Sheriff, Elder)
+ROLES = (Villager, Werewolf, Seer, Witch, Hunter, Scapegoat, Cupid, Sheriff, Elder,
+         AlphaWolf, Minion)
 FIVE = ["werewolf", "villager", "villager", "villager", "villager"]
 
 
@@ -174,6 +177,24 @@ async def test_start_game_checks_the_names_like_the_setup_screen(players, reason
         await ws.send_json({"cmd": "start_game", "data": {"players": players, "roles": roles}})
         error = (await drain(ws, until_type="error"))[-1]
         assert (error["code"], error["reason"]) == ("invalid_setup", reason)
+        assert engine.get_public_state()["phase"] == "setup"
+    await play(_test)
+
+
+@pytest.mark.parametrize("roles, starts", [
+    (["villager", "villager", "villager"], False),
+    (["minion", "seer", "villager"], False),        # on their side, but no wolf
+    (["alpha_wolf", "seer", "villager"], True),
+])
+async def test_start_game_needs_a_wolf(roles, starts):
+    async def _test(connect, engine, server):
+        ws = await connect()
+        await ws.send_json({"cmd": "start_game", "data": {"players": ["A", "B", "C"], "roles": roles}})
+        if starts:
+            await wait_prompt(ws, "reveal")
+            return
+        error = (await drain(ws, until_type="error"))[-1]
+        assert (error["code"], error["reason"]) == ("invalid_setup", "need_wolf")
         assert engine.get_public_state()["phase"] == "setup"
     await play(_test)
 

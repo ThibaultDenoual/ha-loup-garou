@@ -57,6 +57,8 @@ class GameState:
     night_number: int = 0
     # Each entry: (player_id, cause)
     pending_kills: list[tuple[str, str]] = field(default_factory=list)
+    # Every role dealt: it stays in play even once the Alpha Wolf has turned its player.
+    dealt: set[str] = field(default_factory=set)
     player_flags: dict[str, dict] = field(default_factory=dict)
     player_links: dict[str, list[str]] = field(default_factory=dict)
     winner: str | None = None
@@ -133,6 +135,10 @@ class GameEngine:
             "news": self._state.news,
             "prompt": self._prompt.to_dict() if self._prompt else None,
         }
+
+    def is_wolf(self, role_id: str) -> bool:
+        role = self._roles.get(role_id)
+        return role is not None and role.is_wolf
 
     @property
     def prompt(self) -> Prompt | None:
@@ -213,6 +219,7 @@ class GameEngine:
         for i, (name, role_id) in enumerate(zip(player_names, role_ids)):
             pid = f"p{i}"
             self._state.players[pid] = Player(id=pid, name=name, role_id=role_id)
+        self._state.dealt = set(role_ids)
 
         ctx = self._make_ctx()
         for role in self._active_roles():
@@ -362,7 +369,7 @@ class GameEngine:
         return RoleContext(self._state, self._emit, self.ask)
 
     def _active_roles(self) -> list[BaseRole]:
-        present = {p.role_id for p in self._state.players.values()}
+        present = self._state.dealt | {p.role_id for p in self._state.players.values()}
         return sorted(
             [r for r in self._roles.values() if r.id in present],
             key=lambda r: r.night_priority,
@@ -387,13 +394,9 @@ class GameEngine:
         # The village wins whichever roles are in play: no role may have to be
         # present for the game to end.
         alive = ctx.alive_players
-        if alive and not any(self._is_wolf(p["role_id"]) for p in alive):
+        if alive and not any(self.is_wolf(p["role_id"]) for p in alive):
             return "village"
         return None
-
-    def _is_wolf(self, role_id: str) -> bool:
-        role = self._roles.get(role_id)
-        return role is not None and role.is_wolf
 
     async def _end_game(self, winner: str) -> None:
         self._state.winner = winner

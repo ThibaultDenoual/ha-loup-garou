@@ -1,6 +1,6 @@
 import { translate } from '../i18n.js';
 import { h, $ } from '../dom.js';
-import { ROLE_ORDER, roleNameRef } from '../roles.js';
+import { ROLE_ORDER, isWolf, roleNameRef } from '../roles.js';
 import { card } from '../prints.js';
 
 const MIN_PLAYERS = 3;
@@ -44,6 +44,7 @@ function _renderPlayers() {
       i18nLabel: 'ui.setup.player_name_placeholder',
       maxlength: MAX_NAME + 5,
       autocomplete: 'off',
+      'aria-describedby': 'setup-hint',
       spellcheck: 'false',
       i18nPlaceholder: 'ui.setup.player_name_placeholder',
       on: {
@@ -96,17 +97,24 @@ function _bump(rid, delta) {
   _validate();
 }
 
-// Returns the first unmet condition as a locale key (+ vars), or null.
-function _problem() {
-  const names = _names.map(n => n.trim());
+// What is wrong with this name, as a locale key, or null. A name still to type
+// is not a mistake; of two equal names, the second one is.
+function _mistake(name, i, names) {
+  if (name.length > MAX_NAME) return 'ui.setup.hint.long_name';
+  if (/[{}]/.test(name)) return 'ui.setup.hint.bad_chars';
+  const same = n => n.toLowerCase() === name.toLowerCase();
+  if (name && names.findIndex(same) < i) return 'ui.setup.hint.duplicate';
+  return null;
+}
+
+// Returns the next thing still to do as a locale key (+ vars), or null.
+function _todo(names) {
   if (names.length < MIN_PLAYERS) return ['ui.setup.hint.need_players'];
   if (names.some(n => !n)) return ['ui.setup.hint.empty_name'];
-  if (names.some(n => n.length > MAX_NAME)) return ['ui.setup.hint.long_name'];
-  if (names.some(n => /[{}]/.test(n))) return ['ui.setup.hint.bad_chars'];
-  if (new Set(names.map(n => n.toLowerCase())).size !== names.length) return ['ui.setup.hint.duplicate'];
   const gap = names.length - _assigned();
   if (gap > 0) return ['ui.setup.hint.roles_short', { count: gap }];
   if (gap < 0) return ['ui.setup.hint.roles_over', { count: -gap }];
+  if (!ROLE_ORDER.some(rid => isWolf(rid) && _roleConfig[rid])) return ['ui.setup.hint.need_wolf'];
   return null;
 }
 
@@ -125,11 +133,18 @@ function _validate() {
 
   translate($('role-total-label'), 'ui.setup.role_count', { assigned, players });
 
-  const problem = _problem();
+  const names = _names.map(n => n.trim());
+  const mistakes = names.map(_mistake);
+  document.querySelectorAll('#setup-player-list input').forEach((input, i) => {
+    input.setAttribute('aria-invalid', String(Boolean(mistakes[i])));
+  });
+
+  const mistake = mistakes.find(Boolean);
+  const todo = mistake ? [mistake] : _todo(names);
   const hint = $('setup-hint');
-  translate(hint, ...(problem || ['ui.setup.hint.ready']));
-  hint.dataset.ok = String(!problem);
-  $('btn-start-game').disabled = Boolean(problem);
+  translate(hint, ...(todo || ['ui.setup.hint.ready']));
+  hint.dataset.tone = mistake ? 'error' : todo ? 'todo' : 'ok';
+  $('btn-start-game').disabled = Boolean(todo);
 }
 
 function _startGame() {

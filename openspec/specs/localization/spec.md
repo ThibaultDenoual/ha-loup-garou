@@ -18,7 +18,7 @@ The integration SHALL ship `locales/fr.json` and `locales/en.json`, served over 
 
 ### Requirement: Key namespaces
 
-Locale bundles SHALL organize copy under `phase.*` (narration lines), `role.<id>.name|description|team` plus optional `wake`, `sleep`, `action_prompt`, and role-specific lines, `elimination.<cause>`, `article.male|female`, `ui.*` (game screens), `launcher.*` (hub screens), and `team.*` labels.
+Locale bundles SHALL organize copy under `phase.*` (narration lines), `role.<id>.name|article|description|team` plus optional `wake`, `sleep`, `action_prompt`, and role-specific lines, `elimination.<cause>`, `ui.*` (game screens), `launcher.*` (hub screens), and `team.*` labels.
 
 #### Scenario: Witch prompts
 - **WHEN** the witch wakes
@@ -42,7 +42,7 @@ Every static translation key used by the shipped HTML/JS SHALL exist in both loc
 
 ### Requirement: Language selection
 
-Runtime language SHALL come from the integration config (`language`, default `fr`, valid values `fr`/`en`); the browser UI SHALL load the document language and re-apply translations when the configured language arrives, while atmosphere and console SHALL read the locale file for their configured language at startup.
+Runtime language SHALL come from the integration config (`language`, default `fr`, valid values `fr`/`en`, any other value ignored); the browser UI SHALL load the document language and re-apply translations when the configured language arrives, while atmosphere and console SHALL read the locale file for their configured language at startup.
 
 #### Scenario: Unsupported language value
 - **WHEN** an unknown language code is requested

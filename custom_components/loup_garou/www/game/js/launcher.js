@@ -15,6 +15,7 @@ let _speakers = [];
 let _lights = [];
 let _picked = new Set();
 let _filter = '';
+let _activeLight = null;  // the option Tab goes to
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 
@@ -163,7 +164,7 @@ function renderLights() {
         type: 'button',
         class: 'cross',
         i18nLabel: ['ui.config.lights_remove', { name: lightLabel(e) }],
-        on: { click: ev => { ev.stopPropagation(); _picked.delete(id); pickedChanged(); } },
+        on: { click: ev => { ev.stopPropagation(); _picked.delete(id); pickedChanged(); $('cfg-lights-field').focus(); } },
       }));
   }));
   $('cfg-lights-placeholder').hidden = _picked.size > 0;
@@ -171,6 +172,8 @@ function renderLights() {
 
   const rows = filteredLights();
   const list = $('cfg-lights-list');
+  const hadFocus = list.contains(document.activeElement);
+  if (!rows.some(e => e.entity_id === _activeLight)) _activeLight = rows[0]?.entity_id;
   if (!rows.length) {
     list.replaceChildren(h('li', {
       class: 'lights-empty',
@@ -181,11 +184,13 @@ function renderLights() {
   list.replaceChildren(...rows.map(e => {
     const on = _picked.has(e.entity_id);
     const unavail = e.state === 'unavailable' || e.state === 'unknown';
-    return h('li', {},
+    return h('li', { role: 'presentation' },
       h('button', {
         type: 'button',
         class: 'lights-opt' + (unavail ? ' unavail' : ''),
         role: 'option',
+        tabindex: e.entity_id === _activeLight ? '0' : '-1',
+        data: { light: e.entity_id },
         'aria-selected': String(on),
         on: {
           click: () => {
@@ -201,6 +206,7 @@ function renderLights() {
           h('span', { class: 'eid', text: e.entity_id })),
         e.area ? h('span', { class: 'area', text: e.area }) : null));
   }));
+  if (hadFocus) list.querySelector('[tabindex="0"]').focus();
 }
 
 function initLightsPicker() {
@@ -214,10 +220,27 @@ function initLightsPicker() {
   };
   field.addEventListener('click', () => setOpen(panel.hidden));
   field.addEventListener('keydown', e => {
+    if (e.target !== field) return;  // a light's own × button
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(panel.hidden); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); }
+  });
+  panel.addEventListener('keydown', e => {
+    const options = [...$('cfg-lights-list').querySelectorAll('[role="option"]')];
+    const at = options.indexOf(e.target);
+    // In the search box only the down arrow leaves; Home and End move the caret.
+    if (at < 0 && (e.target !== search || e.key !== 'ArrowDown')) return;
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    (to < 0 ? search : options[to])?.focus();
+  });
+  $('cfg-lights-list').addEventListener('focusin', e => {
+    _activeLight = e.target.dataset.light;
+    $('cfg-lights-list').querySelectorAll('[role="option"]').forEach(o => { o.tabIndex = o === e.target ? 0 : -1; });
   });
   document.addEventListener('click', e => {
-    if (!panel.hidden && !$('lights-picker').contains(e.target)) setOpen(false);
+    // Not contains(): a light just ticked was redrawn, so its row has left the page.
+    if (!panel.hidden && !e.composedPath().includes($('lights-picker'))) setOpen(false);
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !panel.hidden) { setOpen(false); field.focus(); }

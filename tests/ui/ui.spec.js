@@ -168,6 +168,89 @@ test('pass-the-phone game includes seer, werewolf, witch, day, vote, and victory
   await expect(page.locator('#setup-player-list input')).toHaveCount(names.length);
 });
 
+test('a game needs a wolf before it can start', async ({ page }) => {
+  await page.goto('/loup_garou/game/index.html');
+  for (const name of ['Alice', 'Bob', 'Carol']) {
+    await page.locator('#btn-add-player').click();
+    await page.locator('#setup-player-list input').last().fill(name);
+  }
+  const stepper = role => page.locator(`.role-slot-row[data-role-id="${role}"] button`);
+  await stepper('minion').nth(1).click();
+  for (let i = 0; i < 2; i++) await stepper('villager').nth(1).click();
+  await expect(page.locator('#setup-hint')).toHaveText('Add a Werewolf or an Alpha Wolf.');
+  await expect(page.locator('#btn-start-game')).toBeDisabled();
+
+  await stepper('minion').nth(0).click();
+  await stepper('alpha_wolf').nth(1).click();
+  await expect(page.locator('#btn-start-game')).toBeEnabled();
+});
+
+test('a wrong name is marked on its own field', async ({ page }) => {
+  await page.goto('/loup_garou/game/index.html');
+  const inputs = page.locator('#setup-player-list input');
+  for (const name of ['Alice', 'alice ', '']) {
+    await page.locator('#btn-add-player').click();
+    await inputs.last().fill(name);
+  }
+  const hint = page.locator('#setup-hint');
+  await expect(hint).toHaveText('Names must be unique.');
+  await expect(hint).toHaveAttribute('data-tone', 'error');
+  await expect(inputs.nth(0)).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(inputs.nth(1)).toHaveAttribute('aria-invalid', 'true');
+  // A name still to type is not a mistake.
+  await expect(inputs.nth(2)).not.toHaveAttribute('aria-invalid', 'true');
+
+  await inputs.nth(1).fill('Bob');
+  await expect(inputs.nth(1)).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(hint).toHaveText('Every player needs a name.');
+  await expect(hint).not.toHaveAttribute('data-tone', 'error');
+});
+
+test('the lights picker works from the keyboard', async ({ page }) => {
+  // The dev server has no lights: answer get_entities for it.
+  const lights = ['Hall', 'Kitchen', 'Lounge'].map(name => (
+    { entity_id: `light.${name.toLowerCase()}`, name, area: null, state: 'on' }));
+  await page.routeWebSocket(/loup_garou\/ws/, ws => {
+    const server = ws.connectToServer();
+    ws.onMessage(message => {
+      if (JSON.parse(message).cmd !== 'get_entities') return server.send(message);
+      ws.send(JSON.stringify({ type: 'entities', data: { speakers: [], lights } }));
+    });
+  });
+  await page.goto('/loup_garou/game/launcher.html');
+  await page.locator('#tab-btn-config').click();
+  const option = name => page.getByRole('option', { name });
+  const picker = page.locator('#cfg-lights-field');
+  await picker.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#cfg-lights-search')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(option('Hall')).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(option('Lounge')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(option('Kitchen')).toHaveAttribute('aria-selected', 'true');
+  await expect(option('Kitchen')).toBeFocused();
+  // Ticking a light leaves the list open for the next one.
+  await option('Hall').click();
+  await expect(option('Hall')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#cfg-lights-panel')).toBeVisible();
+  // The whole list is one Tab stop.
+  await expect(page.locator('#cfg-lights-list [tabindex="0"]')).toHaveCount(1);
+
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeFocused();
+  const remove = page.getByRole('button', { name: 'Kitchen' });
+  const box = await remove.boundingBox();
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  await remove.focus();
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(0);
+  await expect(page.locator('#cfg-lights-panel')).toBeHidden();
+  await expect(picker).toBeFocused();
+});
+
 test('a reload in the middle of a vote carries on from the open ballot', async ({ page }) => {
   const names = ['Alice', 'Bob', 'Carol', 'Dave'];
   await page.goto('/loup_garou/game/index.html');
@@ -205,6 +288,16 @@ test('a reload in the middle of a vote carries on from the open ballot', async (
   // Quitting asks first; Keep playing changes nothing.
   await page.locator('#btn-abandon').click();
   await expect(page.locator('#abandon-sheet')).toBeVisible();
+  await expect(page.locator('#btn-abandon-keep')).toBeFocused();
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    const outside = await page.evaluate(() => Boolean(document.activeElement.closest('header, main')));
+    expect(outside, 'Tab stays out of the game behind').toBe(false);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#abandon-sheet')).toBeHidden();
+  await expect(page.locator('#btn-abandon')).toBeFocused();
+  await page.locator('#btn-abandon').click();
   await page.locator('#btn-abandon-keep').click();
   await expect(page.locator('#abandon-sheet')).toBeHidden();
   await expect(page.locator('#vote-progress')).toHaveText('Votes: 1 of 4');

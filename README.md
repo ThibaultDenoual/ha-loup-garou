@@ -8,7 +8,7 @@ Lights flicker at nightfall. TTS narrates every elimination. One phone, passed a
 [![Tests](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/tests.yml/badge.svg)](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/tests.yml)
 [![Validate](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/validate.yml/badge.svg)](https://github.com/ThibaultDenoual/ha-loup-garou/actions/workflows/validate.yml)
 [![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-%3E%3D2024.4-blue.svg)](https://www.home-assistant.io)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-%3E%3D2024.7-blue.svg)](https://www.home-assistant.io)
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB.svg)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![GitHub Release](https://img.shields.io/github/v/release/ThibaultDenoual/ha-loup-garou?sort=semver)](https://github.com/ThibaultDenoual/ha-loup-garou/releases)
@@ -120,9 +120,9 @@ hub can play a scripted game on its own — no players needed, no setup.
 
 | Scenario | What it shows you |
 |---|---|
-| **Quick smoke test** | 1 night, 1 vote, village wins |
-| **Wolves win** | 2 nights, the seer finds the wolf, wolves reach parity |
-| **Lovers win** | Cupid links two players, lovers win |
+| **Quick test: the village wins** | 1 night, 1 vote |
+| **The wolves win in 2 nights** | The Seer finds the wolf, but the wolves reach parity |
+| **The lovers win** | Cupid links himself with another player |
 
 Each scenario runs the real game engine, so your lights and TTS behave exactly as
 they will during a real game. Press **Stop** at any point to reset back to setup.

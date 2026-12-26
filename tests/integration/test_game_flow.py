@@ -198,3 +198,22 @@ async def test_get_entities_reads_real_states_and_registries(
     assert lights["light.cave"] == {
         "entity_id": "light.cave", "name": "light.cave", "area": None, "state": "off",
     }
+
+
+async def test_a_language_the_game_does_not_speak_is_ignored(
+    hass: HomeAssistant, setup_entry, game_ws
+) -> None:
+    async with game_ws() as ws:
+        await ws.send_json({"cmd": "save_config", "data": {"language": "de", "lights": [LIGHT]}})
+        msgs = await _receive_until(ws, "config")
+    assert msgs[-1]["config"]["language"] == "fr"
+    assert setup_entry.data["language"] == "fr"
+    assert setup_entry.data["light_entities"] == [LIGHT]
+
+
+@pytest.mark.parametrize("entry_data", [{"language": "de"}])
+async def test_an_entry_saved_with_an_unknown_language_still_loads(
+    hass: HomeAssistant, setup_entry
+) -> None:
+    server = hass.data[DOMAIN][setup_entry.entry_id]["server"]
+    assert server._config["language"] == "fr"

@@ -166,14 +166,17 @@ class LoupGarouServer:
         stalls the game and a long clip is never cut short.
         When msg.audio_url is set the browser plays a pre-recorded MP3 instead of
         synthesising speech, falling back to Web Speech API on error.
+        A new line replaces the one in progress, as it does in the browser.
         """
         if not self._clients:
             return
-        self._tts_future = asyncio.get_running_loop().create_future()
+        if self._tts_future and not self._tts_future.done():
+            self._tts_future.set_result(None)
+        future = self._tts_future = asyncio.get_running_loop().create_future()
         timeout = msg.expected_seconds() + NARRATION_MARGIN
         try:
             await self.broadcast({"type": "narrate", "data": msg.to_payload()})
-            await asyncio.wait_for(self._tts_future, timeout=timeout)
+            await asyncio.wait_for(future, timeout=timeout)
         except asyncio.TimeoutError:
             _LOGGER.warning("Browser narration timed out after %.0f s for: %.60s", timeout, msg.text)
         except asyncio.CancelledError:
@@ -181,7 +184,8 @@ class LoupGarouServer:
             _LOGGER.debug("Narration cancelled: %.60s", msg.text)
             raise
         finally:
-            self._tts_future = None
+            if self._tts_future is future:
+                self._tts_future = None
 
     # ── Command dispatch ──────────────────────────────────────────────────────
 
@@ -280,7 +284,10 @@ class LoupGarouServer:
         if self._engine.get_public_state()["phase"] != Phase.SETUP:
             raise GameInProgress
         players = check_players(data["players"])
-        await self._engine.start_game(players, data["roles"])
+        roles = data["roles"]
+        if not any(self._engine.is_wolf(role) for role in roles):
+            raise InvalidSetup("need_wolf")
+        await self._engine.start_game(players, roles)
         self._game_task = asyncio.create_task(self._run_game())
 
     async def _run_game(self) -> None:

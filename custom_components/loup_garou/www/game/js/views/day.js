@@ -32,7 +32,8 @@ function _announcementKey({ source, deaths, tie }) {
   if (deaths.length > 1) return ['phase.day.start_multi_death', { names: deaths.map(d => d.name).join(', ') }];
   if (deaths.length === 1) {
     const [d] = deaths;
-    return [source === 'vote' ? 'phase.vote.result' : 'phase.day.start_with_death', {
+    const verdict = d.cause === 'scapegoat' ? 'elimination.scapegoat' : 'phase.vote.result';
+    return [source === 'vote' ? verdict : 'phase.day.start_with_death', {
       name: d.name,
       article: articleRef(d.role),
       role: roleNameRef(d.role),

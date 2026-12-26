@@ -1,11 +1,15 @@
 """Tests for Alpha Wolf role."""
+import asyncio
+
 import pytest
 
 from loup_garou.game_engine import GameEngine
 from loup_garou.roles.impl.villager import Villager
 from loup_garou.roles.impl.werewolf import Werewolf
 from loup_garou.roles.impl.alpha_wolf import AlphaWolf
-from tests.unit.conftest import make_engine, make_ctx
+from loup_garou.roles.impl.cupid import Cupid
+from loup_garou.roles.impl.sheriff import Sheriff
+from tests.unit.conftest import answer_turn, make_engine, make_ctx
 
 
 async def test_alpha_wolf_has_night_action():
@@ -121,3 +125,33 @@ async def test_alpha_wolf_check_win():
     role = engine._roles["alpha_wolf"]
     result = await role.check_win(ctx)
     assert result == "wolves"
+
+
+# ── A bitten player's old role stays in play ──────────────────────────────────
+
+async def test_the_lovers_still_die_together_once_cupid_is_a_wolf():
+    engine = make_engine(AlphaWolf, Werewolf, Cupid, Villager)
+    await engine.start_game(
+        ["A", "C", "L1", "L2", "X", "Y"],
+        ["alpha_wolf", "cupid", "villager", "villager", "villager", "villager"],
+    )
+    ctx = engine._make_ctx()
+    ctx.add_link("lovers", ["p2", "p3"])
+    await engine._roles["alpha_wolf"].on_night_action(ctx, {"convert_target": "p1"})
+
+    await engine.resolve_vote({"p4": "p2", "p5": "p2"})
+
+    assert not engine._state.players["p2"].alive
+    assert not engine._state.players["p3"].alive
+
+
+async def test_the_village_still_elects_a_sheriff_once_the_sheriff_card_is_a_wolf():
+    engine = make_engine(AlphaWolf, Werewolf, Sheriff, Villager)
+    await engine.start_game(["A", "S", "X", "Y"], ["alpha_wolf", "sheriff", "villager", "villager"])
+    await engine._roles["alpha_wolf"].on_night_action(engine._make_ctx(), {"convert_target": "p1"})
+
+    day = asyncio.create_task(engine._play_day())
+    await answer_turn(engine, "sheriff", {"target": "p2"})
+    await answer_turn(engine, None, {"next": "night"})
+    await day
+    assert engine._make_ctx().get_flag("p2", "sheriff")

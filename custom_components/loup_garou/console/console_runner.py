@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sys
 from pathlib import Path
 
 from ..game_engine import PROMPT_NEW_GAME, AnswerResult, GameEngine
@@ -168,13 +167,3 @@ class ConsoleRunner:
         finally:
             answering.cancel()
 
-
-def main() -> None:
-    import sys
-    lang = sys.argv[1] if len(sys.argv) > 1 else "fr"
-    runner = ConsoleRunner(language=lang)
-    asyncio.run(runner.run())
-
-
-if __name__ == "__main__":
-    main()

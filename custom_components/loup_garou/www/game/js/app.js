@@ -93,20 +93,13 @@ function onSnapshot(snapshot) {
 // ── Quit ───────────────────────────────────────────────────────────────────────
 
 // Quitting ends the game for everyone, so it asks first. Keep playing is the
-// safe choice and takes the focus.
-function openAbandon() {
-  $('abandon-sheet').hidden = false;
-  $('btn-abandon-keep').focus();
-}
-
+// safe choice: it comes first, so the dialog gives it the focus.
 function closeAbandon() {
-  if ($('abandon-sheet').hidden) return;
-  $('abandon-sheet').hidden = true;
-  if (!$('btn-abandon').hidden) $('btn-abandon').focus();
+  $('abandon-sheet').close();
 }
 
 function initAbandon() {
-  $('btn-abandon').addEventListener('click', openAbandon);
+  $('btn-abandon').addEventListener('click', () => $('abandon-sheet').showModal());
   $('btn-abandon-keep').addEventListener('click', closeAbandon);
   $('btn-abandon-confirm').addEventListener('click', () => {
     closeAbandon();
@@ -114,9 +107,6 @@ function initAbandon() {
   });
   $('abandon-sheet').addEventListener('click', e => {
     if (e.target === $('abandon-sheet')) closeAbandon();
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeAbandon();
   });
 }
 
