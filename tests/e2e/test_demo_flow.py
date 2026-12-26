@@ -241,3 +241,64 @@ async def test_stop_demo_cancels_the_pending_night():
         assert engine.prompt.role == "seer"
 
     await ws_for(_test, demo_action_delay=30, demo_step_delay=0)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Coming back to a demo
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+async def demo_status(ws):
+    await send(ws, "get_demos")
+    return (await drain(ws, until_type="demo_presets"))[-1]["status"]
+
+
+async def test_a_page_that_connects_learns_about_the_running_demo():
+    async def _test(ws, engine, srv):
+        assert await demo_status(ws) is None
+        await send(ws, "run_demo", preset="smoke_test")
+        await wait_prompt(ws, "night_action")
+        assert await demo_status(ws) == {
+            "preset": "smoke_test", "running": True, "step": "night_start",
+        }
+        await send(ws, "stop_demo")
+        await drain(ws, until_type="demo_stopped")
+        assert await demo_status(ws) is None
+
+    await ws_for(_test, demo_action_delay=30, demo_step_delay=0)
+
+
+async def test_a_result_nobody_saw_is_told_once():
+    engine, srv = make_server(ROLES, **FAST)
+    async with TestServer(make_app(srv)) as ts, aiohttp.ClientSession() as sess:
+        async with sess.ws_connect(ts.make_url("/ws")) as ws:
+            await send(ws, "run_demo", preset="smoke_test")
+            await drain(ws, until_type="demo_started")
+        await srv._demo_task
+        async with sess.ws_connect(ts.make_url("/ws")) as ws:
+            assert await demo_status(ws) == {
+                "preset": "smoke_test", "running": False, "result": "finished",
+            }
+            assert await demo_status(ws) is None
+        await srv.async_shutdown()
+
+
+async def test_a_result_already_seen_is_not_repeated():
+    async def _test(ws, engine, srv):
+        await send(ws, "run_demo", preset="smoke_test")
+        await drain(ws, until_type="demo_finished", timeout=5)
+        assert await demo_status(ws) is None
+
+    await ws_for(_test)
+
+
+async def test_quitting_from_the_game_page_stops_the_demo():
+    async def _test(ws, engine, srv):
+        await send(ws, "run_demo", preset="smoke_test")
+        await wait_prompt(ws, "night_action")
+        await send(ws, "abandon_game")
+        await drain(ws, until_type="demo_stopped")
+        assert not srv._demo_running()
+        assert engine.get_public_state()["phase"] == "setup"
+
+    await ws_for(_test, demo_action_delay=30, demo_step_delay=0)

@@ -217,3 +217,40 @@ async def test_an_entry_saved_with_an_unknown_language_still_loads(
 ) -> None:
     server = hass.data[DOMAIN][setup_entry.entry_id]["server"]
     assert server._config["language"] == "fr"
+
+
+@pytest.mark.parametrize("stop", [False, True])
+async def test_the_lights_get_their_look_back(
+    hass: HomeAssistant, fast_demo, setup_entry, game_ws, stop
+) -> None:
+    async_mock_service(hass, "tts", "speak")
+    light_calls = async_mock_service(hass, "light", "turn_on")
+    hass.states.async_set(LIGHT, "on", {
+        "color_mode": "rgb", "rgb_color": (255, 180, 90), "brightness": 77,
+        "effect": "Aurora", "effect_list": ["Aurora", "Solid"],
+    })
+    seen = hass.states.get(LIGHT)
+    if stop:
+        fast_demo._demo_action_delay = 30
+
+    async with game_ws() as ws:
+        await ws.send_json({"cmd": "run_demo", "data": {"preset": "smoke_test"}})
+        if stop:
+            for _ in range(200):
+                if light_calls:
+                    break
+                await asyncio.sleep(0.01)
+            # The light now shows the night, as a real one would report.
+            hass.states.async_set(LIGHT, "on", {"color_mode": "rgb", "rgb_color": (10, 22, 40), "brightness": 20})
+            await ws.send_json({"cmd": "stop_demo"})
+            await _receive_until(ws, "demo_stopped")
+        else:
+            await _receive_until(ws, "demo_finished")
+            hass.states.async_set(LIGHT, "on", {"color_mode": "rgb", "rgb_color": (255, 0, 0), "brightness": 200})
+    await hass.data[DOMAIN][setup_entry.entry_id]["atmosphere"]._ending
+    await hass.async_block_till_done()
+
+    assert light_calls[0].data["effect"] == "Solid", "the night stops the running effect"
+    last = light_calls[-1].data
+    assert tuple(last["rgb_color"]) == tuple(seen.attributes["rgb_color"])
+    assert (last["brightness"], last["effect"]) == (77, "Aurora")

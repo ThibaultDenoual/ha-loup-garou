@@ -79,11 +79,35 @@ For each `night_role_wake` broadcast the server SHALL resolve `pending_kills` en
 
 ### Requirement: Browser TTS handshake
 
-In browser TTS mode the server SHALL broadcast `{"type": "narrate", "data": {"text", "lang", "audio_url"?, "audio_seconds"?}}`, block until a client sends `tts_done`, and release after the line's expected length (the clip's `audio_seconds`, or an estimate from the text) plus `NARRATION_MARGIN`, so narration can never stall the game nor cut a long clip short; with no connected clients it SHALL skip narration instantly. A new line SHALL release the one in progress, which the browser drops without a `tts_done`, and SHALL keep its own wait.
+In browser TTS mode the server SHALL broadcast `{"type": "narrate", "data": {"text", "lang", "audio_url"?, "audio_seconds"?}}`, block until a client sends `tts_done`, and release after the line's expected length (the clip's `audio_seconds`, or an estimate from the text) plus `NARRATION_MARGIN`, so narration can never stall the game nor cut a long clip short; with no connected clients, or once the last one leaves during the line, the line SHALL last its expected length, so the game keeps its pace for whoever comes back. A new line SHALL release the one in progress, which the browser drops without a `tts_done`, and SHALL keep its own wait.
 
 #### Scenario: No clients connected
 - **WHEN** `narrate` is called with an empty client set
-- **THEN** it SHALL return without broadcasting
+- **THEN** it SHALL return after the line's expected length
+
+#### Scenario: Last client leaves during a line
+- **WHEN** the only page closes while a line plays
+- **THEN** the line SHALL end when it would have, without `NARRATION_MARGIN`
+
+### Requirement: Demo games
+
+The server SHALL play one scripted demo at a time, to its end even when every page has left, and broadcast `demo_started`, `demo_step`, then `demo_finished`, `demo_stopped` or `demo_error`. `get_demos` SHALL reply with the presets and a `status`: the running demo's preset and last step; or, once, the result of a demo that ended with no page open; or null. Both `stop_demo` and `abandon_game` SHALL stop a running demo.
+
+#### Scenario: Page opened during a demo
+- **WHEN** a client sends `get_demos` while a demo runs
+- **THEN** `status` SHALL be `{"preset", "running": true, "step"}`
+
+#### Scenario: Demo ended with nobody there
+- **WHEN** a demo ends with no client connected, then a page sends `get_demos` twice
+- **THEN** the first reply SHALL carry `{"preset", "running": false, "result"}`, and the second a null `status`
+
+### Requirement: Debug log
+
+At debug level the server SHALL log each phase, a demo's start, steps and end, the winner, each line nobody was there to play, and the last page leaving. It SHALL NOT log who holds which role.
+
+#### Scenario: Line with no page open
+- **WHEN** a line is narrated with no client connected
+- **THEN** the log SHALL name the kind of line, not its text
 
 ### Requirement: Configuration bridge
 

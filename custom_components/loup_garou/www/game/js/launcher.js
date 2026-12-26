@@ -267,8 +267,26 @@ function setDemoRunning(running, key, tone) {
   if (key) feedback('demo-log', key, tone);
 }
 
-function renderPresets(presets) {
+function showDemoStep(step) {
+  const key = `demo.step.${step}`;
+  feedback('demo-log', has(key) ? key : 'demo.running');
+}
+
+function renderPresets(presets, status) {
+  const wasRunning = $('demo-preset').disabled;
   $('demo-preset').replaceChildren(...presets.map(p => h('option', { value: p.key, i18n: p.label_key })));
+  // This page may have opened, or come back, in the middle of a demo or after it.
+  if (status) $('demo-preset').value = status.preset;
+  if (status?.running) {
+    setDemoRunning(true);
+    showDemoStep(status.step);
+  } else if (status) {
+    const ok = status.result === 'finished';
+    setDemoRunning(false, ok ? 'demo.finished' : 'demo.failed', ok ? 'ok' : 'error');
+  } else {
+    setDemoRunning(false);
+    if (wasRunning) feedback('demo-log', null);
+  }
 }
 
 // ── Saving ───────────────────────────────────────────────────────────────────
@@ -323,13 +341,14 @@ function handleMessage(msg) {
       settleSaves('ok');
       break;
     case 'entities': applyEntities(msg.data || {}); break;
-    case 'demo_presets': renderPresets(msg.presets || []); break;
+    case 'demo_presets': renderPresets(msg.presets || [], msg.status); break;
     case 'demo_started': setDemoRunning(true, 'demo.running'); break;
-    case 'demo_step': feedback('demo-log', `demo.step.${msg.data.step}`); break;
+    case 'demo_step': showDemoStep(msg.data.step); break;
     case 'demo_finished': setDemoRunning(false, 'demo.finished', 'ok'); break;
     case 'demo_stopped': setDemoRunning(false, 'demo.stopped'); break;
     case 'demo_error': setDemoRunning(false, 'demo.failed', 'error'); break;
-    case 'demo_rejected': setDemoRunning(false, `demo.rejected.${msg.data.reason}`, 'error'); break;
+    // Refused because one is already running: keep Stop within reach.
+    case 'demo_rejected': setDemoRunning(msg.data.reason === 'already_running', `demo.rejected.${msg.data.reason}`, 'error'); break;
     // "Test the narration" and demos speak through this page in browser mode.
     case 'narrate': tts.speak(msg.data.text, msg.data.lang, msg.data.audio_url ?? null, msg.data.audio_seconds ?? null); break;
     case 'test_audio_done': {

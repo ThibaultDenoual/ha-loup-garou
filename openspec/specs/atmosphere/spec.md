@@ -19,11 +19,15 @@ Atmosphere SHALL build narration text from the loaded locale via `t(key, **vars)
 
 ### Requirement: Night fall scene and announcement
 
-On `phase_changed` to night, Atmosphere SHALL apply the `night` light scene to configured lights and speak the night-start line.
+On `phase_changed` to night, Atmosphere SHALL apply the `night` light scene to configured lights and speak the night-start line. If the intro that started with the role reveal is still playing, the night SHALL wait for it.
 
 #### Scenario: Night begins
 - **WHEN** the engine transitions to night
 - **THEN** configured lights SHALL move to the night scene
+
+#### Scenario: Reveal quicker than the intro
+- **WHEN** the last player confirms their role before the intro has ended
+- **THEN** the lights and the night-start line SHALL start only after the intro
 
 ### Requirement: Role wake and sleep cues
 
@@ -65,7 +69,7 @@ When the Hunter wakes to shoot, Atmosphere SHALL set the `death` scene and play 
 
 ### Requirement: Vote and game-over cues
 
-Atmosphere SHALL speak the vote-start line, the tie or result line on vote resolution, and on game over SHALL apply the winner's light scene (wolves strobe, village warm, lovers rose) with the matching win message. When a tie kills the scapegoat, only the live `elimination.scapegoat` line SHALL tell it: the village voted nobody out.
+Atmosphere SHALL speak the vote-start line, the tie or result line on vote resolution, and on game over SHALL start the winner's light show with the matching win message. When a tie kills the scapegoat, only the live `elimination.scapegoat` line SHALL tell it: the village voted nobody out.
 
 #### Scenario: Tie with a scapegoat
 - **WHEN** a tied vote eliminates the scapegoat
@@ -73,7 +77,35 @@ Atmosphere SHALL speak the vote-start line, the tie or result line on vote resol
 
 #### Scenario: Wolves win
 - **WHEN** the winner is `wolves`
-- **THEN** Atmosphere SHALL set the wolves-win scene and speak the wolves-win line
+- **THEN** Atmosphere SHALL start the wolves-win show and speak the wolves-win line
+
+### Requirement: A show for each win
+
+Each win SHALL have a show in `LIGHT_SHOWS`: wolves breathe in red, the village drifts between several colours, lovers breathe in rose and deep pink. Every light SHALL run its own loop, fading between dim and bright at a random level and pace, so that lights are not in step. Each fade SHALL last at least 1.5 s, so nothing flashes. A light switched off during the show SHALL be left alone.
+
+#### Scenario: Lights out of step
+- **WHEN** a show runs on several lights
+- **THEN** each light SHALL have its own levels and fade times
+
+### Requirement: Giving the lights back
+
+Before its first light command of a game, Atmosphere SHALL remember every configured light, and SHALL give them back (colour, brightness, effect, on or off) through Home Assistant's `async_reproduce_state`: `LIGHTS_BACK_AFTER` seconds after the last line of a finished game, and at once when a game is stopped, a new one starts, or the entry is unloaded. The show SHALL stop first. A light that is off by then SHALL stay off, as the game never switches one off.
+
+#### Scenario: Game quit during the night
+- **WHEN** the engine returns to setup without a win
+- **THEN** the lights SHALL go back at once to how the game found them
+
+#### Scenario: Demo ends after a win
+- **WHEN** the engine returns to setup while a win's show is running
+- **THEN** the show SHALL play on until its time is up
+
+### Requirement: Running effects are stopped
+
+When a light is running an effect, every light command SHALL also select the light's own "no effect" entry (`Solid`, `None` or `off`, whichever its `effect_list` has), as an effect would hide the colour.
+
+#### Scenario: WLED light running an effect
+- **WHEN** the night scene is sent to a light whose `effect_list` has `Solid`
+- **THEN** the command SHALL carry `effect: Solid`
 
 ### Requirement: TTS mode behaviour
 

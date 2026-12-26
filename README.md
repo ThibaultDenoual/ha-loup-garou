@@ -26,6 +26,7 @@ Lights flicker at nightfall. TTS narrates every elimination. One phone, passed a
 This Home Assistant integration turns your lights and speakers into an immersive game master:
 
 - 🌑 **Lights dim** when night falls and take each role's colour when it wakes
+- 🎆 **Every win has its own light show**, then your lights go back to how they were
 - 🔊 **TTS narrates** every death, vote result, and game event
 - 📱 **One-phone UI** — a web app you pass between players; no app install required
 - 🎭 **12 playable roles** with full night-action logic
@@ -126,6 +127,7 @@ hub can play a scripted game on its own — no players needed, no setup.
 
 Each scenario runs the real game engine, so your lights and TTS behave exactly as
 they will during a real game. Press **Stop** at any point to reset back to setup.
+A demo plays on if you close the page: open the hub again to follow it or stop it.
 
 ---
 

@@ -21,6 +21,14 @@ safe rendering of player-supplied text.
 - **WHEN** the TTS mode select is set to browser
 - **THEN** speaker/engine/delay fields SHALL be hidden
 
+#### Scenario: Launcher opened during or after a demo
+- **WHEN** the `get_demos` reply has a `status`
+- **THEN** the launcher SHALL select that scenario, enable Stop if the demo still runs or Run if not, and show its last step or result
+
+#### Scenario: Demo refused because one is running
+- **WHEN** `demo_rejected` arrives with reason `already_running`
+- **THEN** Stop SHALL stay enabled
+
 ### Requirement: WebSocket client with backoff
 
 The UI SHALL connect to `/loup_garou/ws`, request config and state on open, and on close reconnect with exponential backoff capped at 30 seconds, resetting the counter on a successful open; the status bar SHALL show connected/reconnecting state.

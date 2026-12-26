@@ -12,13 +12,14 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from ..const import (
-    GameEvent, LIGHT_SCENES, ROLE_SCENE, STATIC_AUDIO_MAP, STATIC_AUDIO_MARGIN,
+    GameEvent, LIGHTS_BACK_AFTER, ROLE_SCENE, STATIC_AUDIO_MAP, STATIC_AUDIO_MARGIN,
     STATIC_AUDIO_SECONDS, TTS_PHASE_DELAYS,
     SPEAKER_GAP, SPEAKER_MAX_LINE, SPEAKER_START_TIMEOUT, DEATH_BEAT, ALPHA_TAP_PAUSE,
     CONF_AUDIO_SOURCE, CONF_AUDIO_OUTPUT, CONF_SPEAKER, CONF_LIGHTS, CONF_LANGUAGE, CONF_TTS_ENGINE,
 )
 
 from ..narration import NarrationMessage
+from .lights import RoomLights
 
 if TYPE_CHECKING:
     from ..game_server import LoupGarouServer
@@ -57,7 +58,7 @@ class Atmosphere:
     ) -> None:
         self._hass = hass
         self._engine = engine
-        self._lights = light_entities
+        self._room = RoomLights(hass, light_entities)
         self._speaker = speaker_entity
         self._tts_engine = tts_engine
         self._language = language
@@ -67,6 +68,8 @@ class Atmosphere:
         self._audio_output = audio_output
         self._server = server
         self._intro_task: asyncio.Task | None = None
+        # Gives the lights back, after a win's show or at once when a game stops.
+        self._ending: asyncio.Task | None = None
         # None until the speaker has played a line; False once it failed to
         # report "playing" before ever doing so, which means fixed delays.
         self._speaker_reports_state: bool | None = None
@@ -83,7 +86,7 @@ class Atmosphere:
         if speaker != self._speaker:
             self._speaker_reports_state = None
         self._speaker      = speaker
-        self._lights       = cfg.get(CONF_LIGHTS,       self._lights)
+        self._room.entities = cfg.get(CONF_LIGHTS,      self._room.entities)
         self._language     = cfg.get(CONF_LANGUAGE,     self._language)
         self._tts_engine   = cfg.get(CONF_TTS_ENGINE,   self._tts_engine)
         if locale is not None:
@@ -133,6 +136,9 @@ class Atmosphere:
     # ── Handlers ──────────────────────────────────────────────────────────────
 
     async def _on_game_started(self, data: dict) -> None:
+        if self._ending and not self._ending.done():
+            # The last game's show must not run into this one.
+            self._give_back_lights()
         # Set the scene while the phone goes round for the secret roles. Not
         # awaited: start_game runs inside the WebSocket handler, which must stay
         # free to receive the browser's tts_done.
@@ -140,14 +146,36 @@ class Atmosphere:
             self.speak(self._narrate("phase.role_reveal.start", delay_key="intro"))
         )
 
-    def shutdown(self) -> None:
-        """Stop narration still running in the background (entry unload)."""
-        if self._intro_task and not self._intro_task.done():
-            self._intro_task.cancel()
+    async def shutdown(self) -> None:
+        """Stop what still runs in the background and give the lights back (entry unload)."""
+        tasks = [t for t in (self._intro_task, self._ending) if t and not t.done()]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await self._room.restore()
+
+    def _give_back_lights(self, after: float = 0) -> None:
+        async def give_back() -> None:
+            if after:
+                await asyncio.sleep(after)
+            await self._room.restore()
+
+        if self._ending:
+            self._ending.cancel()
+        self._ending = asyncio.create_task(give_back())
 
     async def _on_phase_changed(self, data: dict) -> None:
         phase = data.get("phase")
+        if phase == "setup":
+            # After a win its show plays on; otherwise the game was stopped.
+            if self._intro_task:
+                self._intro_task.cancel()
+            if not self._ending or self._ending.done():
+                self._give_back_lights()
         if phase == "night":
+            if self._intro_task and not self._intro_task.done():
+                # Quick players are done with the reveal before the narrator is.
+                await asyncio.wait([self._intro_task])
             # Start dark fade simultaneously with narration so darkness builds as narrator speaks
             asyncio.create_task(self._set_lights("night"))
             await asyncio.sleep(0.5)
@@ -309,29 +337,18 @@ class Atmosphere:
         }
         scene_key = scene_map.get(winner or "")
         if scene_key:
-            asyncio.create_task(self._set_lights(scene_key))
+            self._room.show(scene_key)
         await asyncio.sleep(0.5)
         msg_key = msg_map.get(winner or "")
         if msg_key:
             await self.speak(self._narrate(msg_key, delay_key="game_over"))
             await self.speak(self._narrate("phase.game_over.reveal", delay_key="game_over_reveal"))
+        self._give_back_lights(after=LIGHTS_BACK_AFTER)
 
     # ── HA service calls ──────────────────────────────────────────────────────
 
     async def _set_lights(self, scene_key: str) -> None:
-        scene = LIGHT_SCENES.get(scene_key)
-        if not scene or not self._lights:
-            return
-        for entity_id in self._lights:
-            service_data: dict = {"entity_id": entity_id, **scene}
-            service_data.pop("flash", None)
-            service_data.pop("strobe", None)
-            try:
-                await self._hass.services.async_call(
-                    "light", "turn_on", service_data, blocking=False
-                )
-            except Exception:
-                _LOGGER.exception("Failed to set light scene %s on %s", scene_key, entity_id)
+        await self._room.scene(scene_key)
 
     def _narrate(self, key: str, *, delay_key: str, **params) -> NarrationMessage:
         """Build a NarrationMessage from a locale key, resolving text and static

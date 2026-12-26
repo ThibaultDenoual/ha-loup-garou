@@ -112,6 +112,7 @@ async def run_demo_with_atmosphere():
                 await ws.send_json({"cmd": "run_demo", "data": {"preset": "smoke_test"}})
                 await asyncio.wait_for(browser.finished.wait(), timeout=15)
                 await browser.close()
+                await atmosphere.shutdown()
                 return browser, engine
 
 
