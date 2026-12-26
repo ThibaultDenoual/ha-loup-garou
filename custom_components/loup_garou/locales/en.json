@@ -222,9 +222,9 @@
   "demo.step.role_action:alpha_wolf": "The Alpha Wolf wakes…",
   "demo.step.role_action:hunter": "The Hunter reacts…",
   "demo.step.vote_cast": "The village votes…",
-  "demo.preset.smoke_test": "Quick smoke test — 1 night, 1 vote, village wins",
-  "demo.preset.wolves_win": "Wolves win — 2 nights, the Seer finds the wolf",
-  "demo.preset.lovers_win": "Lovers win — Cupid falls for himself",
+  "demo.preset.smoke_test": "Quick test: the village wins",
+  "demo.preset.wolves_win": "The wolves win in 2 nights",
+  "demo.preset.lovers_win": "The lovers win",
 
   "launcher.title": "Loup Garou",
   "launcher.subtitle": "Your village game master",

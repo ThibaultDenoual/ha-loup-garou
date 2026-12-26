@@ -21,8 +21,8 @@
 
 <div id="toast" class="toast" role="alert" hidden></div>
 
-<div id="abandon-sheet" class="sheet-backdrop" hidden>
-  <div class="sheet stack" role="dialog" aria-modal="true" aria-labelledby="abandon-title">
+<dialog id="abandon-sheet" class="sheet-backdrop" aria-labelledby="abandon-title">
+  <div class="sheet stack">
     <h2 id="abandon-title" data-i18n="ui.app.abandon_title"></h2>
     <p data-i18n="ui.app.abandon_confirm"></p>
     <div class="sheet-actions">
@@ -30,7 +30,7 @@
       <button id="btn-abandon-confirm" type="button" class="btn btn-danger" data-i18n="ui.app.abandon_yes"></button>
     </div>
   </div>
-</div>
+</dialog>
 
 <main id="app">
 

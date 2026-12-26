@@ -222,9 +222,9 @@
   "demo.step.role_action:alpha_wolf": "L'Alpha se réveille…",
   "demo.step.role_action:hunter": "Le Chasseur réagit…",
   "demo.step.vote_cast": "Le village vote…",
-  "demo.preset.smoke_test": "Test rapide — 1 nuit, 1 vote, victoire du village",
-  "demo.preset.wolves_win": "Victoire des loups — 2 nuits, la Voyante trouve le loup",
-  "demo.preset.lovers_win": "Victoire des amoureux — Cupidon s'aime lui-même",
+  "demo.preset.smoke_test": "Test rapide : le village gagne",
+  "demo.preset.wolves_win": "Les loups gagnent en 2 nuits",
+  "demo.preset.lovers_win": "Les amoureux gagnent",
 
   "launcher.title": "Loup Garou",
   "launcher.subtitle": "Le maître du jeu de votre village",
