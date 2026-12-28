@@ -37,10 +37,12 @@ class ConsoleRunner:
 
     def _wire_events(self) -> None:
         e = self._engine
+        told_at_night: set[str] = set()
 
         async def on_phase(data):
             phase = data.get("phase")
             if phase == Phase.NIGHT:
+                told_at_night.clear()
                 print(f"\n🌙  {self.t('phase.night.start')}")
             elif phase == Phase.DAY:
                 pass  # Day start narration comes from on_day_started
@@ -53,6 +55,8 @@ class ConsoleRunner:
                 print(f"\n☀️  {self.t('phase.day.start_no_death')}")
             else:
                 for pid in elim:
+                    if pid in told_at_night:
+                        continue
                     p = next(
                         (pl for pl in e.get_public_state()["players"] if pl["id"] == pid),
                         None,
@@ -64,14 +68,18 @@ class ConsoleRunner:
             cause = data.get("cause", "")
             name = data.get("name", "?")
             role = data.get("role", "?")
-            if cause == "hunter_shot":
-                print(f"🔫  {self.t('elimination.hunter_shot', name=name, target=name)}")
-            elif cause == "lover_grief":
+            if cause in ("lover_grief", "witch_poison"):
+                told_at_night.add(data["player_id"])
+            if cause == "lover_grief":
                 print(f"💔  {self.t('elimination.lover_grief', name=name)}")
             elif cause == "witch_poison":
                 print(f"☠️  {self.t('elimination.witch_poison', name=name, article='un', role=role)}")
             elif cause == "village_vote":
                 print(f"⚖️  {self.t('elimination.village_vote', name=name, article='un', role=role)}")
+
+        async def on_hunter_shot(data):
+            told_at_night.add(data["target_id"])
+            print(f"🔫  {self.t('elimination.hunter_shot', name=data['hunter_name'], target=data['target_name'])}")
 
         async def on_role_wake(data):
             role = data.get("role")
@@ -94,6 +102,7 @@ class ConsoleRunner:
         e.on(GameEvent.PHASE_CHANGED, on_phase)
         e.on(GameEvent.DAY_STARTED, on_day_started)
         e.on(GameEvent.PLAYER_ELIMINATED, on_eliminated)
+        e.on(GameEvent.HUNTER_SHOT, on_hunter_shot)
         e.on(GameEvent.NIGHT_ROLE_WAKE, on_role_wake)
         e.on(GameEvent.GAME_OVER, on_game_over)
 

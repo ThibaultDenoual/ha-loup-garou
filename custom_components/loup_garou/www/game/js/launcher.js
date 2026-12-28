@@ -350,7 +350,7 @@ function handleMessage(msg) {
     // Refused because one is already running: keep Stop within reach.
     case 'demo_rejected': setDemoRunning(msg.data.reason === 'already_running', `demo.rejected.${msg.data.reason}`, 'error'); break;
     // "Test the narration" and demos speak through this page in browser mode.
-    case 'narrate': tts.speak(msg.data.text, msg.data.lang, msg.data.audio_url ?? null, msg.data.audio_seconds ?? null); break;
+    case 'narrate': tts.speak(msg.data); break;
     case 'test_audio_done': {
       $('btn-test-audio').disabled = false;
       // On a Home Assistant speaker, the server says what the speaker did.

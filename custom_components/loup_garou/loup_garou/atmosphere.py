@@ -67,6 +67,8 @@ class Atmosphere:
         self._audio_source = audio_source
         self._audio_output = audio_output
         self._server = server
+        # Players whose death had its line during the night, before dawn.
+        self._told_at_night: set[str] = set()
         self._intro_task: asyncio.Task | None = None
         # Gives the lights back, after a win's show or at once when a game stops.
         self._ending: asyncio.Task | None = None
@@ -173,6 +175,7 @@ class Atmosphere:
             if not self._ending or self._ending.done():
                 self._give_back_lights()
         if phase == "night":
+            self._told_at_night.clear()
             if self._intro_task and not self._intro_task.done():
                 # Quick players are done with the reveal before the narrator is.
                 await asyncio.wait([self._intro_task])
@@ -234,7 +237,9 @@ class Atmosphere:
         if not eliminated_ids:
             await self.speak(self._narrate("phase.day.start_no_death", delay_key="day_no_death"))
         else:
-            await self._announce_deaths(eliminated_ids)
+            await self._announce_deaths(
+                [pid for pid in eliminated_ids if pid not in self._told_at_night]
+            )
         await self.speak(self._narrate("phase.day.debate", delay_key="day_debate"))
 
     async def _announce_deaths(self, eliminated_ids: list[str]) -> None:
@@ -290,6 +295,7 @@ class Atmosphere:
         # Lover grief and scapegoat happen live — speak them immediately.
         # Hunter shots are handled by _on_hunter_shot via HUNTER_SHOT event.
         if cause == "lover_grief":
+            self._told_at_night.add(data.get("player_id"))
             name = data.get("name", "?")
             await self._live_death(self._narrate(
                 "elimination.lover_grief", delay_key="elimination_live", name=name,
@@ -308,6 +314,7 @@ class Atmosphere:
         rather than using the generic PLAYER_ELIMINATED payload (which only
         carries the target's own name, and arrives with the original cause).
         """
+        self._told_at_night.add(data.get("target_id"))
         hunter_name = data.get("hunter_name", "?")
         target_name = data.get("target_name", "?")
         await self._live_death(self._narrate(

@@ -407,6 +407,39 @@ async def test_on_day_started_with_death_narrates_prelude_then_per_victim():
     assert server.narrate.await_count == 3
 
 
+async def test_a_death_told_during_the_night_is_not_told_again_at_dawn():
+    """The Hunter's target and a grieving lover have had their line already."""
+    server = MagicMock()
+    server.narrate = AsyncMock()
+    atm, _, engine = make_atmosphere(audio_source="tts", audio_output="browser", server=server)
+    names = ["Hunter", "Target", "Lover"]
+    engine.get_public_state.return_value = {"players": [
+        {"id": f"p{i}", "name": name, "role_id": "villager", "alive": False}
+        for i, name in enumerate(names)
+    ]}
+
+    def told():
+        lines = [call.args[0].text for call in server.narrate.await_args_list]
+        return {name: sum(name in line for line in lines) for name in names}
+
+    with patch.object(atm, "_set_lights", new_callable=AsyncMock), \
+         patch(_SLEEP, new_callable=AsyncMock):
+        await atm._on_phase_changed({"phase": "night"})
+        await atm._on_hunter_shot({
+            "hunter_id": "p0", "hunter_name": "Hunter", "target_id": "p1", "target_name": "Target",
+        })
+        await atm._on_player_eliminated({"player_id": "p2", "cause": "lover_grief", "name": "Lover"})
+        server.narrate.reset_mock()
+        await atm._on_day_started({"eliminated": ["p0", "p1", "p2"]})
+        assert told() == {"Hunter": 1, "Target": 0, "Lover": 0}
+
+        # The next night starts afresh: a new game has the same player ids.
+        await atm._on_phase_changed({"phase": "night"})
+        server.narrate.reset_mock()
+        await atm._on_day_started({"eliminated": ["p1"]})
+        assert told() == {"Hunter": 0, "Target": 1, "Lover": 0}
+
+
 async def test_on_day_started_after_night_sets_day_lights():
     server = MagicMock()
     server.narrate = AsyncMock()

@@ -2,7 +2,8 @@
  * Browser narration: plays the pre-recorded MP3 when there is one, otherwise
  * the browser's speech synthesis. When neither can play, it waits about as
  * long as the line would have lasted, so the game keeps its pace in silence.
- * Every line ends with tts_done, which lets the server move on.
+ * Every line ends with tts_done, which lets the server move on. It names the
+ * line, as this page may still be playing one the server has left behind.
  *
  * Phones only let sound start shortly after a tap: the Android Companion App's
  * WebView refuses an <audio> play() a few seconds after the last tap, even on
@@ -163,10 +164,11 @@ async function _clip(url, text, lang, ms, line, finish) {
 }
 
 /**
- * Narrate one line. Resolves when the line is over; tts_done is sent once.
+ * Narrate one line, as the server's `narrate` message describes it. Resolves
+ * when the line is over; tts_done is sent once.
  * A new line replaces the one in progress: the server has already moved on.
  */
-export function speak(text, lang = 'fr', audioUrl = null, seconds = null) {
+export function speak({ text, lang = 'fr', audio_url: audioUrl, audio_seconds: seconds, line: id }) {
   if (_current) _current.cancel();
   return new Promise(resolve => {
     const line = {
@@ -177,7 +179,7 @@ export function speak(text, lang = 'fr', audioUrl = null, seconds = null) {
         line.over = true;
         line.stop();
         if (_current === line) _current = null;
-        _send('tts_done');
+        _send('tts_done', { line: id });
         resolve();
       },
       cancel() {
