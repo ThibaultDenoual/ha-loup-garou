@@ -248,6 +248,13 @@ SHOW_FADE = (1.5, 4.0)    # seconds per fade; any quicker would flash
 # The lights go back to how the game found them this long after its last line.
 LIGHTS_BACK_AFTER = 8.0
 LIGHTS_BACK_FADE = 2.0
+# How a light that was off looks before it goes off again. It keeps this for the
+# next time it is switched on, as Home Assistant can't tell how it was before.
+LIGHTS_OFF_LOOK = {
+    "color_temp_kelvin": 2700,
+    "brightness":         128,
+    "transition": LIGHTS_BACK_FADE,
+}
 
 # Locale keys whose text never changes at runtime — can be served as pre-recorded MP3s.
 # Maps locale key → audio filename stem (no lang prefix, no extension).

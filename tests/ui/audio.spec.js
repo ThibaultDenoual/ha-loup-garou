@@ -87,6 +87,28 @@ test('a line long after the last tap still plays', async ({ page, baseURL }) => 
   ws.close();
 });
 
+test('the page says which line it has finished', async ({ page, baseURL }) => {
+  let asked = null;
+  const answered = new Promise(resolve => {
+    page.on('websocket', socket => {
+      socket.on('framereceived', ({ payload }) => {
+        const msg = JSON.parse(payload);
+        if (msg.type === 'narrate') asked = msg.data.line;
+      });
+      socket.on('framesent', ({ payload }) => {
+        const msg = JSON.parse(payload);
+        if (msg.cmd === 'tts_done') resolve(msg.data.line);
+      });
+    });
+  });
+  await openLauncher(page);
+  const { ws } = await narrateFromServer(baseURL);
+  const line = await answered;
+  expect(line).toBeTruthy();
+  expect(line).toBe(asked);
+  ws.close();
+});
+
 test('a line that cannot play still lasts as long as its clip', async ({ page, baseURL }) => {
   test.setTimeout(60_000);
   const statuses = await openLauncher(page);  // no tap: the clip is refused

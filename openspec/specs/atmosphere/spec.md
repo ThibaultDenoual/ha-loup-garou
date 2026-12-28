@@ -43,11 +43,15 @@ On `night_role_wake` Atmosphere SHALL set the mapped per-role scene (cupid, seer
 
 ### Requirement: Day announcement
 
-On `day_started` after a night (`after: "night"`) Atmosphere SHALL apply the `day` scene, speak the no-death line when the eliminated list is empty, and otherwise announce each eliminated player by name, article, and role. On `day_started` after a vote (`after: "vote"`) it SHALL leave the lights as they are and say nothing, since the verdict has already been narrated.
+On `day_started` after a night (`after: "night"`) Atmosphere SHALL apply the `day` scene, speak the no-death line when the eliminated list is empty, and otherwise announce each eliminated player by name, article, and role, except those whose death already had its live line during the night (the Hunter's target, a grieving lover). On `day_started` after a vote (`after: "vote"`) it SHALL leave the lights as they are and say nothing, since the verdict has already been narrated.
 
 #### Scenario: Morning after a kill
 - **WHEN** day starts after a night with one eliminated player
 - **THEN** Atmosphere SHALL speak the with-death line using the player's name and role
+
+#### Scenario: Hunter killed during the night
+- **WHEN** the wolves kill the Hunter, who shoots someone
+- **THEN** at dawn Atmosphere SHALL announce the Hunter only
 
 #### Scenario: Day after a vote
 - **WHEN** day starts after a vote that eliminated a player
@@ -91,9 +95,15 @@ Each win SHALL have a show in `LIGHT_SHOWS`: wolves breathe in red, the village 
 
 Before its first light command of a game, Atmosphere SHALL remember every configured light, and SHALL give them back (colour, brightness, effect, on or off) through Home Assistant's `async_reproduce_state`: `LIGHTS_BACK_AFTER` seconds after the last line of a finished game, and at once when a game is stopped, a new one starts, or the entry is unloaded. The show SHALL stop first. A light that is off by then SHALL stay off, as the game never switches one off.
 
+Home Assistant doesn't tell the look of a light that is off. A light that was off SHALL fade to `LIGHTS_OFF_LOOK` (a warm white), then go off, so that it doesn't come back on in the game's colour. Its look from before the game is lost. The next scene SHALL wait until the lights have been given back.
+
 #### Scenario: Game quit during the night
 - **WHEN** the engine returns to setup without a win
 - **THEN** the lights SHALL go back at once to how the game found them
+
+#### Scenario: Light that was off
+- **WHEN** the wolves win and a light was off before the game
+- **THEN** it SHALL go off again, and come on in a warm white the next time it is switched on
 
 #### Scenario: Demo ends after a win
 - **WHEN** the engine returns to setup while a win's show is running
@@ -101,7 +111,7 @@ Before its first light command of a game, Atmosphere SHALL remember every config
 
 ### Requirement: Running effects are stopped
 
-When a light is running an effect, every light command SHALL also select the light's own "no effect" entry (`Solid`, `None` or `off`, whichever its `effect_list` has), as an effect would hide the colour.
+When a light is running an effect, every light command SHALL also select the light's own "no effect" entry (`Solid`, `None` or `off`, whichever its `effect_list` has), as an effect would hide the colour. The same SHALL go for a light that is off, as it comes on with its last effect.
 
 #### Scenario: WLED light running an effect
 - **WHEN** the night scene is sent to a light whose `effect_list` has `Solid`

@@ -79,7 +79,11 @@ For each `night_role_wake` broadcast the server SHALL resolve `pending_kills` en
 
 ### Requirement: Browser TTS handshake
 
-In browser TTS mode the server SHALL broadcast `{"type": "narrate", "data": {"text", "lang", "audio_url"?, "audio_seconds"?}}`, block until a client sends `tts_done`, and release after the line's expected length (the clip's `audio_seconds`, or an estimate from the text) plus `NARRATION_MARGIN`, so narration can never stall the game nor cut a long clip short; with no connected clients, or once the last one leaves during the line, the line SHALL last its expected length, so the game keeps its pace for whoever comes back. A new line SHALL release the one in progress, which the browser drops without a `tts_done`, and SHALL keep its own wait.
+In browser TTS mode the server SHALL broadcast `{"type": "narrate", "data": {"text", "lang", "line", "audio_url"?, "audio_seconds"?}}`, block until a client sends `tts_done`, and release after the line's expected length (the clip's `audio_seconds`, or an estimate from the text) plus `NARRATION_MARGIN`, so narration can never stall the game nor cut a long clip short; with no connected clients, or once the last one leaves during the line, the line SHALL last its expected length, so the game keeps its pace for whoever comes back. A new line SHALL release the one in progress, which the browser drops without a `tts_done`, and SHALL keep its own wait.
+
+`line` SHALL be unique, across reloads too. A `tts_done` that names another line SHALL be ignored; one that names none is for the line in progress.
+
+Once a line has gone unanswered, the next ones SHALL last their expected length, without `NARRATION_MARGIN`, until a client sends anything again.
 
 #### Scenario: No clients connected
 - **WHEN** `narrate` is called with an empty client set
@@ -88,6 +92,14 @@ In browser TTS mode the server SHALL broadcast `{"type": "narrate", "data": {"te
 #### Scenario: Last client leaves during a line
 - **WHEN** the only page closes while a line plays
 - **THEN** the line SHALL end when it would have, without `NARRATION_MARGIN`
+
+#### Scenario: Page still playing an old line
+- **WHEN** a page reconnects during a line and sends the `tts_done` of an earlier one
+- **THEN** the line in progress SHALL go on
+
+#### Scenario: Locked phone that stays connected
+- **WHEN** the only page stops answering for several lines
+- **THEN** only the first of them SHALL take `NARRATION_MARGIN` longer
 
 ### Requirement: Demo games
 

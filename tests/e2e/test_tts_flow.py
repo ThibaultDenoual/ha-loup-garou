@@ -8,6 +8,7 @@ import pytest
 from aiohttp.test_utils import TestServer
 from aiohttp import web
 
+from loup_garou import game_server
 from loup_garou.game_engine import GameEngine
 from loup_garou.game_server import LoupGarouServer
 from loup_garou.const import CONF_AUDIO_SOURCE, CONF_AUDIO_OUTPUT
@@ -132,6 +133,58 @@ async def test_a_line_ends_on_time_when_the_last_page_leaves_during_it():
         await ws.close()
         await line
     assert 0.5 < asyncio.get_running_loop().time() - started < 2.0
+
+
+async def test_an_answer_for_another_line_is_ignored():
+    """A page that reconnects while still playing an old line must not cut the new one."""
+    engine, srv = make_tts_server()
+    async with TestServer(make_app(srv)) as ts, aiohttp.ClientSession() as session:
+        async with await ws_connect(ts, session) as ws:
+            ids = []
+            for text in ("old", "new"):
+                line = asyncio.create_task(srv.narrate(NarrationMessage(text * 200, "fr")))
+                ids.append((await drain(ws, until_type="narrate"))[-1]["data"]["line"])
+            assert ids[0] != ids[1]
+            await ws.send_json({"cmd": "tts_done", "data": {"line": ids[0]}})
+            await ws.send_json({"cmd": "get_state"})
+            await drain(ws, until_type="snapshot")
+            assert not line.done()
+            await ws.send_json({"cmd": "tts_done", "data": {"line": ids[1]}})
+            await asyncio.wait_for(line, timeout=1.0)
+
+
+async def test_line_ids_are_not_reused_after_a_reload():
+    ids = []
+    for _ in range(2):
+        engine, srv = make_tts_server()
+        async with TestServer(make_app(srv)) as ts, aiohttp.ClientSession() as session:
+            async with await ws_connect(ts, session) as ws:
+                line = asyncio.create_task(srv.narrate(NarrationMessage("first", "fr")))
+                ids.append((await drain(ws, until_type="narrate"))[-1]["data"]["line"])
+                await ws.send_json({"cmd": "tts_done", "data": {}})
+                await line
+    assert ids[0] != ids[1]
+
+
+async def test_a_page_that_stops_answering_costs_one_wait_not_one_per_line(monkeypatch):
+    """A locked phone can stay connected without playing or answering anything."""
+    monkeypatch.setattr(game_server, "NARRATION_MARGIN", 0.5)
+    engine, srv = make_tts_server()
+
+    async def seconds_for_a_line():
+        started = asyncio.get_running_loop().time()
+        await srv.narrate(NarrationMessage("x", "fr", audio_seconds=0.2))
+        return asyncio.get_running_loop().time() - started
+
+    async with TestServer(make_app(srv)) as ts, aiohttp.ClientSession() as session:
+        async with await ws_connect(ts, session) as ws:
+            assert await seconds_for_a_line() > 0.6
+            assert await seconds_for_a_line() < 0.5
+            assert await seconds_for_a_line() < 0.5
+            # Anything it sends means it is back, and may need the margin again.
+            await ws.send_json({"cmd": "get_state"})
+            await drain(ws, until_type="snapshot")
+            assert await seconds_for_a_line() > 0.6
 
 
 async def test_narrate_broadcasts_to_all_clients():

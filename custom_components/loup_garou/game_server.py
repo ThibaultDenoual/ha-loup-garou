@@ -7,6 +7,7 @@ import json
 import logging
 
 from typing import Callable
+from uuid import uuid4
 
 from aiohttp import WSMsgType, web
 
@@ -46,7 +47,11 @@ class LoupGarouServer:
         self._clients: set[web.WebSocketResponse] = set()
         self._game_task: asyncio.Task | None = None
         self._tts_future: asyncio.Future | None = None
+        # Names the line in progress, so that an answer for another one is ignored.
+        self._line: str | None = None
         self._line_ends_at = 0.0
+        # A page let a whole line go by without an answer, and has been silent since.
+        self._unanswered = False
         self._demo_task: asyncio.Task | None = None
         self._demo_runner: DemoRunner | None = None
         self._demo_step: str | None = None
@@ -176,21 +181,27 @@ class LoupGarouServer:
         synthesising speech, falling back to Web Speech API on error.
         A new line replaces the one in progress, as it does in the browser.
         With no page open the line still takes its expected length, so the game
-        keeps its pace for whoever comes back.
+        keeps its pace for whoever comes back. The same goes for a page that
+        didn't answer the last line, such as a locked phone's, until it sends
+        something again.
         """
         if self._tts_future and not self._tts_future.done():
             self._tts_future.set_result(None)
         loop = asyncio.get_running_loop()
         future = self._tts_future = loop.create_future()
+        # Unique, as a page can still be playing a line from before a reload.
+        self._line = uuid4().hex
         self._line_ends_at = loop.time() + msg.expected_seconds()
         timeout = msg.expected_seconds() + NARRATION_MARGIN
         try:
-            await self.broadcast({"type": "narrate", "data": msg.to_payload()})
-            if not self._clients:
-                _LOGGER.debug("No page open to play the %s line", msg.delay_key)
+            await self.broadcast({"type": "narrate", "data": {**msg.to_payload(), "line": self._line}})
+            if not self._clients or self._unanswered:
+                why = "No page answers" if self._clients else "No page open"
+                _LOGGER.debug("%s to play the %s line", why, msg.delay_key)
                 self._end_line_on_time()
             await asyncio.wait_for(future, timeout=timeout)
         except asyncio.TimeoutError:
+            self._unanswered = True
             _LOGGER.warning("Browser narration timed out after %.0f s for: %.60s", timeout, msg.text)
         except asyncio.CancelledError:
             # Expected when a demo is stopped mid-narration — the caller unwinds.
@@ -214,7 +225,8 @@ class LoupGarouServer:
     async def _dispatch(self, ws: web.WebSocketResponse, msg: dict) -> None:
         cmd = msg.get("cmd")
         data = msg.get("data", {})
-        
+        self._unanswered = False
+
         # local dispatch helper
         def _require(data: dict, *keys: str) -> None:
             missing = [k for k in keys if k not in data]
@@ -238,7 +250,9 @@ class LoupGarouServer:
                     # What the phone's narration player did (tts.js), for debugging.
                     _LOGGER.debug("Phone narration: %s", data)
                 case "tts_done":
-                    if self._tts_future and not self._tts_future.done():
+                    # Without a line, as scripts do, it is for the one in progress.
+                    current = data.get("line") in (None, self._line)
+                    if current and self._tts_future and not self._tts_future.done():
                         self._tts_future.set_result(None)
                 case "save_config":
                     if self._save_config_cb:

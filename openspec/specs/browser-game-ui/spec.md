@@ -119,7 +119,7 @@ Pages SHALL remember the `build` in the first config they receive and reload the
 
 ### Requirement: Browser narration handshake
 
-The UI SHALL play a `narrate` message's recorded clip when it has one, otherwise speak its text with the Web Speech API, and send `tts_done` once the line is over.
+The UI SHALL play a `narrate` message's recorded clip when it has one, otherwise speak its text with the Web Speech API, and send `tts_done` with the message's `line` once the line is over.
 
 Clips SHALL play through the Web Audio API: a tap starts (or resumes) one `AudioContext`, which then plays every later clip without a tap, so lines that start long after the last tap still play on phones that only allow sound shortly after one (the Android Companion App's WebView). Before any tap, a plain audio element is tried.
 

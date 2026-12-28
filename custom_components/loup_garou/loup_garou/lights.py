@@ -9,7 +9,7 @@ from asyncio import sleep
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers.state import async_reproduce_state
 
-from ..const import LIGHT_SCENES, LIGHT_SHOWS, LIGHTS_BACK_FADE, SHOW_FADE
+from ..const import LIGHT_SCENES, LIGHT_SHOWS, LIGHTS_BACK_FADE, LIGHTS_OFF_LOOK, SHOW_FADE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +35,8 @@ class RoomLights:
         if not look:
             return
         self._stop_show()
+        # Or the last game's fade would be remembered as the room's own look.
+        await self._until_given_back()
         self._remember()
         for entity_id in self.entities:
             await self._send(entity_id, look)
@@ -59,6 +61,7 @@ class RoomLights:
         never does it: it stays off.
         """
         self._stop_show()
+        await self._until_given_back()
         before, self._before = self._before, {}
         states = [
             state for entity_id, state in before.items()
@@ -67,16 +70,34 @@ class RoomLights:
         if not states:
             return
         _LOGGER.debug("Giving %d lights back", len(states))
-        # Shielded: a new game or an unload must not leave half of them behind.
-        self._giving_back = asyncio.ensure_future(async_reproduce_state(
-            self._hass, states, reproduce_options={"transition": LIGHTS_BACK_FADE},
-        ))
+        self._giving_back = asyncio.ensure_future(self._give_back(states))
+        await self._until_given_back()
+
+    # ── Internals ─────────────────────────────────────────────────────────────
+
+    async def _give_back(self, states: list[State]) -> None:
+        were_off = [state for state in states if state.state == "off"]
+        for state in were_off:
+            await self._send(state.entity_id, LIGHTS_OFF_LOOK)
+        await self._reproduce([state for state in states if state.state == "on"])
+        if were_off:
+            await sleep(LIGHTS_OFF_LOOK["transition"])
+            await self._reproduce(were_off)
+
+    async def _reproduce(self, states: list[State]) -> None:
+        if not states:
+            return
         try:
-            await asyncio.shield(self._giving_back)
+            await async_reproduce_state(
+                self._hass, states, reproduce_options={"transition": LIGHTS_BACK_FADE},
+            )
         except Exception:
             _LOGGER.exception("Failed to give the lights back")
 
-    # ── Internals ─────────────────────────────────────────────────────────────
+    async def _until_given_back(self) -> None:
+        # Shielded: a new game or an unload must not leave half of them behind.
+        if self._giving_back and not self._giving_back.done():
+            await asyncio.shield(self._giving_back)
 
     def _remember(self) -> None:
         # All of them before the first command: a group changes its members too.
@@ -125,10 +146,14 @@ class RoomLights:
             _LOGGER.exception("Failed to set %s", entity_id)
 
     def _effect_to_stop_with(self, entity_id: str) -> str | None:
-        """The light's own name for "no effect", if it is running one."""
+        """The light's own name for "no effect", if it is or may be running one.
+
+        A light that is off comes on with its last effect, which Home Assistant
+        doesn't tell while it is off.
+        """
         attributes = getattr(self._hass.states.get(entity_id), "attributes", {})
         running = attributes.get("effect")
-        if not running or running.lower() in _NO_EFFECT:
+        if not self._is_off(entity_id) and (not running or running.lower() in _NO_EFFECT):
             return None
         names = attributes.get("effect_list") or []
         return next((name for name in names if name.lower() in _NO_EFFECT), None)

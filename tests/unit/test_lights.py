@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from loup_garou.const import LIGHT_SCENES, LIGHT_SHOWS
+from loup_garou.const import LIGHT_SCENES, LIGHT_SHOWS, LIGHTS_OFF_LOOK
 from loup_garou.loup_garou import lights as lights_module
 from loup_garou.loup_garou.lights import RoomLights
 
@@ -20,6 +20,8 @@ class FakeHass:
 
     def __init__(self, **states):
         self.table = {f"light.{k}": v for k, v in states.items()}
+        for entity_id, state in self.table.items():
+            state.entity_id = entity_id
         self.calls: list[dict] = []
         self.states = SimpleNamespace(get=self.table.get)
         self.services = SimpleNamespace(async_call=self._call)
@@ -29,6 +31,7 @@ class FakeHass:
         self.calls.append(data)
         attributes = {**getattr(self.table.get(data["entity_id"]), "attributes", {}), **data}
         self.table[data["entity_id"]] = light("on", **attributes)
+        self.table[data["entity_id"]].entity_id = data["entity_id"]
 
     def sent_to(self, entity_id):
         return [c for c in self.calls if c["entity_id"] == entity_id]
@@ -36,6 +39,12 @@ class FakeHass:
 
 def light(state="on", **attributes):
     return SimpleNamespace(state=state, attributes=attributes)
+
+
+async def settle():
+    """Let every task run until it waits for something."""
+    for _ in range(10):
+        await asyncio.sleep(0)
 
 
 def make(entities=LIGHTS, **states):
@@ -70,6 +79,18 @@ def fast_show(monkeypatch):
     return fades
 
 
+@pytest.fixture
+def no_wait(monkeypatch):
+    """Skip the fade of a light on its way back to off; returns the waits asked for."""
+    waits: list[float] = []
+
+    async def instant(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr(lights_module, "sleep", instant)
+    return waits
+
+
 # ── Scenes and effects ────────────────────────────────────────────────────────
 
 async def test_a_scene_stops_a_running_effect():
@@ -82,6 +103,18 @@ async def test_a_scene_stops_a_running_effect():
     assert [c["effect"] for c in hass.calls] == ["Solid", "None", "off"]
 
 
+async def test_the_first_scene_stops_the_effect_of_a_light_that_was_off():
+    """Home Assistant hides the effect of a light that is off, but the light
+    still comes on with it."""
+    room, hass = make(
+        a=light("off", effect=None, effect_list=["Aurora", "Solid"]),
+        b=light("off", effect_list=["Blink"]),
+        c=light("off"),
+    )
+    await room.scene("night")
+    assert [c.get("effect") for c in hass.calls] == ["Solid", None, None]
+
+
 async def test_a_light_without_an_effect_only_gets_the_scene():
     room, hass = make(
         a=light(), b=light(effect="None", effect_list=["None", "Rainbow"]), c=light(effect="Odd"),
@@ -92,7 +125,7 @@ async def test_a_light_without_an_effect_only_gets_the_scene():
 
 # ── Giving the lights back ────────────────────────────────────────────────────
 
-async def test_the_lights_go_back_to_how_they_were(given_back):
+async def test_the_lights_go_back_to_how_they_were(given_back, no_wait):
     before = light(brightness=80, effect="Aurora", effect_list=["Aurora", "Solid"])
     room, hass = make(a=before, b=light("off"), c=light(brightness=10))
     was_off = hass.table["light.b"]
@@ -103,12 +136,51 @@ async def test_the_lights_go_back_to_how_they_were(given_back):
     assert len(given_back()) == 3
 
 
-async def test_a_light_switched_off_by_hand_stays_off(given_back):
-    room, hass = make()
+async def test_a_light_that_was_off_is_not_left_in_the_games_colour(given_back, no_wait):
+    """It would come back on in the wolves' red."""
+    room, hass = make(a=light("off"), b=light(brightness=80))
+    was_off = hass.table["light.a"]
+    await room.scene("night")
+    hass.calls.clear()
+    await room.restore()
+    assert hass.calls == [{"entity_id": "light.a", **LIGHTS_OFF_LOOK}]
+    assert no_wait == [LIGHTS_OFF_LOOK["transition"]], "off only once the fade is over"
+    assert given_back()[-1] is was_off
+
+
+@pytest.mark.parametrize("before", ["on", "off"])
+async def test_a_light_switched_off_by_hand_stays_off(before, given_back, no_wait):
+    room, hass = make(a=light(before))
     await room.scene("night")
     hass.table["light.a"] = light("off")
+    hass.calls.clear()
     await room.restore()
-    assert len(given_back()) == 2
+    assert hass.calls == []
+    assert all(state.state == "off" for state in given_back())
+
+
+async def test_a_new_game_waits_for_the_lights_to_be_given_back(given_back, monkeypatch):
+    """Or it would remember the fade as the room's own look."""
+    fading = asyncio.Event()
+    monkeypatch.setattr(lights_module, "sleep", lambda _: fading.wait())
+    room, hass = make(["light.a"], a=light("off"))
+    was_off = hass.table["light.a"]
+    await room.scene("night")
+    ending = asyncio.create_task(room.restore())
+    await settle()
+    hass.calls.clear()
+
+    new_game = asyncio.create_task(room.scene("night"))
+    quit_at_once = asyncio.create_task(room.restore())
+    await settle()
+    assert hass.calls == []
+
+    hass.table["light.a"] = was_off
+    fading.set()
+    await asyncio.gather(ending, new_game, quit_at_once)
+    assert hass.calls[0]["rgb_color"] == LIGHT_SCENES["night"]["rgb_color"]
+    assert hass.calls[-1] == {"entity_id": "light.a", **LIGHTS_OFF_LOOK}
+    assert given_back() == [was_off, was_off]
 
 
 async def test_lights_are_given_back_once(given_back):
